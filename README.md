@@ -1,16 +1,102 @@
-# React + Vite
+# 📡 HeartSense Web (parte web de PPG Capture Platform)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Interfaz web de **PPG Capture Platform**, plataforma para adquisición, visualización y exportación de señal PPG desde relojes inteligentes (app Flutter).
 
-Currently, two official plugins are available:
+**Importante:** esta parte web **no conecta directamente con los smartwatch**. Solo se comunica con el **backend de la plataforma**, donde ya están almacenados los datos capturados por la app Flutter. Sus funciones principales son:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Visualizar la señal PPG y las sesiones registradas en el backend.
+- **Descargar reportes** de los datos para mostrarlos al cardiólogo.
 
-## React Compiler
+Esta parte web complementa a la app Flutter (arquitectura por capas con separación estricta entre UI, orquestación de captura, dominio de señal y persistencia), pensada para trazabilidad clínica/técnica de la señal.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Objetivo del diseño:** facilitar el mantenimiento, la trazabilidad clínica/técnica de la señal y la extensión a nuevos dispositivos sin degradar la base existente.
 
-## Expanding the Oxlint configuration
+## Stack y versiones
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+| Herramienta | Versión | Notas |
+| --- | --- | --- |
+| Node.js | >= 20 (probado con 22.22.2) | LTS recomendada |
+| npm | 10.x (probado con 10.9.7) | |
+| React | ^19.2 (instalado 19.3.0) | `react` + `react-dom` |
+| React Router | ^7.18 | `react-router-dom` |
+| Vite | ^8.3 (instalado 8.3.3) | `@vitejs/plugin-react` ^6 |
+| OxLint | ^1.81 (instalado 1.87.0) | plugins `react` y `oxc` |
+| Módulo JS | ESM (`"type": "module"`) | usar `import`/`export` |
+
+Versiones exactas de dependencias: ver `package-lock.json`.
+
+## Requisitos
+
+- Node.js y npm instalados.
+- (Opcional) Backend de la plataforma corriendo en `http://localhost:8080` para las llamadas a la API.
+
+## Puesta en marcha
+
+```bash
+# 1. Instalar dependencias
+npm install
+
+# 2. Configurar variables de entorno
+cp .env.example .env
+# editar VITE_API_URL si el backend corre en otro puerto/host
+
+# 3. Levantar el dev server (HMR en http://localhost:5173)
+npm run dev
+```
+
+## Scripts disponibles
+
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con HMR |
+| `npm run build` | Build de producción en `dist/` |
+| `npm run preview` | Sirve el build de producción localmente |
+| `npm run lint` | Lint con OxLint |
+
+## Variables de entorno
+
+Todas las variables deben prefijarse con `VITE_` para estar disponibles en el bundle.
+
+| Variable | Ejemplo | Descripción |
+| --- | --- | --- |
+| `VITE_API_URL` | `http://localhost:8080` | URL base del backend de la plataforma |
+
+`.env` está en `.gitignore`: nunca se commitea. Usar `.env.example` como plantilla.
+
+## Estructura del proyecto
+
+```
+.
+├── index.html            # Punto de entrada HTML
+├── vite.config.js        # Configuración de Vite + plugin React
+├── .oxlintrc.json        # Reglas de lint (react/rules-of-hooks, etc.)
+├── .env.example          # Plantilla de variables de entorno
+├── public/               # Estáticos servidos en la raíz (favicon, icons.svg)
+└── src/
+    ├── main.jsx          # Bootstrap de React (StrictMode + createRoot)
+    ├── App.jsx           # Componente raíz / rutas
+    ├── App.css           # Estilos de App
+    ├── index.css         # Estilos globales
+    └── assets/           # Imágenes y assets importados por JS
+```
+
+## Convenciones y notas para devs
+
+- **JSX con extensión `.jsx`** y componentes nombrados exportados por defecto (`export default`).
+- **Routing:** `react-router-dom` v7 (API declarativa/moderna). Si no se usan rutas todavía, el import ya está disponible en dependencias.
+- **Lint antes de commitear:** `npm run lint`. Reglas activas: `react/rules-of-hooks` (error) y `react/only-export-components` (warn). Ver `.oxlintrc.json`.
+- **Build check:** `npm run build` debe pasar antes de un PR.
+- **Assets:** importar desde `src/assets/` (Vite resuelve y versiona el hash); los estáticos van en `public/`.
+- **CORS:** si el backend no acepta el origen del dev server (`http://localhost:5173`), habilitarlo en el backend o usar proxy en `vite.config.js`.
+- **TypeScript:** no está habilitado (template JS). Si se migra, usar el template TS de Vite como referencia y activar reglas type-aware de OxLint.
+
+## Relación con la app Flutter
+
+`HeartSense-Web` es la cara web de **PPG Capture Platform**:
+
+- **Flutter (app):** adquisición de señal PPG desde el reloj, visualización en dispositivo, exportación; arquitectura por capas (UI / orquestación de captura / dominio de señal / persistencia).
+- **Web (este repo):** consulta los datos ya persistidos en el backend y genera reportes descargables para el cardiólogo. No realiza captura ni habla con el reloj.
+
+Flujo de datos: **smartwatch → app Flutter → backend → web**.
+
+Ambas piezas comparten el backend referenciado por `VITE_API_URL`.
