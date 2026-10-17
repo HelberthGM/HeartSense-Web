@@ -20,7 +20,8 @@ Esta parte web complementa a la app Flutter (arquitectura por capas con separaci
 | React | ^19.2 (instalado 19.3.0) | `react` + `react-dom` |
 | React Router | ^7.18 | `react-router-dom` |
 | Vite | ^8.3 (instalado 8.3.3) | `@vitejs/plugin-react` ^6 |
-| OxLint | ^1.81 (instalado 1.87.0) | plugins `react` y `oxc` |
+| TypeScript | ~6.0.3 | `strict`; ver [ADR 0003](#typescript) |
+| OxLint | ^1.81 (instalado 1.87.0) | plugins `react`, `typescript` y `oxc` |
 | Módulo JS | ESM (`"type": "module"`) | usar `import`/`export` |
 
 Versiones exactas de dependencias: ver `package-lock.json`.
@@ -49,9 +50,11 @@ npm run dev
 | Comando | Descripción |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo con HMR |
-| `npm run build` | Build de producción en `dist/` |
+| `npm run build` | Verifica tipos (`tsc -b`) y genera el build de producción en `dist/` |
+| `npm run typecheck` | Verifica tipos sin compilar (`tsc -b`) |
 | `npm run preview` | Sirve el build de producción localmente |
 | `npm run lint` | Lint con OxLint |
+| `npm run check:imports` | Verifica las reglas de [`IMPORTS.md`](IMPORTS.md) |
 
 ## Variables de entorno
 
@@ -68,13 +71,16 @@ Todas las variables deben prefijarse con `VITE_` para estar disponibles en el bu
 ```
 .
 ├── index.html            # Punto de entrada HTML
-├── vite.config.js        # Configuración de Vite + plugin React
+├── vite.config.ts        # Configuración de Vite + plugin React + alias @/ → src/
+├── tsconfig.json         # Referencias a tsconfig.app.json (src/) y tsconfig.node.json (vite.config.ts)
 ├── .oxlintrc.json        # Reglas de lint (react/rules-of-hooks, etc.)
 ├── .env.example          # Plantilla de variables de entorno
+├── IMPORTS.md            # Reglas de imports y de ubicación del código
+├── scripts/              # check-imports.mjs
 ├── public/               # Estáticos servidos en la raíz (favicon, icons.svg)
 └── src/
-    ├── main.jsx          # Bootstrap de React (StrictMode + createRoot)
-    ├── App.jsx           # Componente raíz / rutas
+    ├── main.tsx          # Bootstrap de React (StrictMode + createRoot)
+    ├── App.tsx           # Componente raíz / rutas
     ├── App.css           # Estilos de App
     ├── index.css         # Estilos globales
     └── assets/           # Imágenes y assets importados por JS
@@ -82,13 +88,13 @@ Todas las variables deben prefijarse con `VITE_` para estar disponibles en el bu
 
 ## Convenciones y notas para devs
 
-- **JSX con extensión `.jsx`** y componentes nombrados exportados por defecto (`export default`).
+- **TypeScript:** componentes en `.tsx` y el resto en `.ts`. Exports e imports según [`IMPORTS.md`](IMPORTS.md) (alias `@/`, `export default` solo en `pages/`, `import type` para tipos).
 - **Routing:** `react-router-dom` v7 (API declarativa/moderna). Si no se usan rutas todavía, el import ya está disponible en dependencias.
-- **Lint antes de commitear:** `npm run lint`. Reglas activas: `react/rules-of-hooks` (error) y `react/only-export-components` (warn). Ver `.oxlintrc.json`.
-- **Build check:** `npm run build` debe pasar antes de un PR.
+- **Antes de commitear:** `npm run typecheck`, `npm run lint` y `npm run check:imports`. Lint: Reglas activas: `react/rules-of-hooks` (error) y `react/only-export-components` (warn). Ver `.oxlintrc.json`.
+- **Build check:** `npm run build` (incluye la verificación de tipos) debe pasar antes de un PR.
 - **Assets:** importar desde `src/assets/` (Vite resuelve y versiona el hash); los estáticos van en `public/`.
-- **CORS:** si el backend no acepta el origen del dev server (`http://localhost:5173`), habilitarlo en el backend o usar proxy en `vite.config.js`.
-- **TypeScript:** no está habilitado (template JS). Si se migra, usar el template TS de Vite como referencia y activar reglas type-aware de OxLint.
+- **CORS:** si el backend no acepta el origen del dev server (`http://localhost:5173`), habilitarlo en el backend o usar proxy en `vite.config.ts`.
+- <a id="typescript"></a>**TypeScript:** `strict`, con `noUncheckedIndexedAccess` y `verbatimModuleSyntax` (ADR 0003 del proyecto). Se usa la serie 6 de TypeScript y no la 7 (reescrita en Go), porque los generadores de cliente OpenAPI dependen de la API de JavaScript del compilador. El alias `@/` se define en dos sitios que deben coincidir: `paths` en `tsconfig.app.json` y `resolve.alias` en `vite.config.ts`.
 
 ## Relación con la app Flutter
 
