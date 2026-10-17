@@ -1,10 +1,5 @@
 # Peticiones a MS-Auth, MS-CRUD y MS-PPG
 
-> Referencia de los endpoints de los tres microservicios para la web React.
-> **Generado el 09-oct-2026** a partir del `/openapi.json` de **producción** (Render), así que refleja lo desplegado. En MS-CRUD lo desplegado corresponde a la rama `origin/optimizacion`, no a `main`.
-> Las respuestas y errores que el OpenAPI no declara se tomaron del código desplegado de cada servicio y están marcados así.
-> Los ejemplos JSON se construyen desde los esquemas: sus valores son de muestra.
-
 ## 1. Cómo acceder
 
 ### 1.1 Servicios
