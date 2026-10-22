@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint (OxLint)
+        run: npm run lint
+
+      - name: Reglas de IMPORTS.md
+        run: npm run check:imports
+
+      # Los tipos se generan desde openapi/*.json (versionados). Si alguien cambió las specs
+      # sin regenerar, o editó generated/ a mano, este paso falla. No llama a Render.
+      - name: Cliente generado al día con openapi/
+        run: |
+          npm run api:generate
+          git diff --exit-code -- src/shared/api/generated
+
+      - name: Tipos (TypeScript strict)
+        run: npm run typecheck
+
+      - name: Tests (Vitest + MSW)
+        run: npm test
+
+      - name: Build
+        run: npm run build

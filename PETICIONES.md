@@ -52,7 +52,8 @@ Un campo que no existe en el modelo se **ignora en silencio**. Fuente: `MS-CRUD/
 | MS-Auth | `FRONTEND_URL` (lista separada por comas) | `http://localhost:3000` | `http://localhost:5173` |
 | MS-CRUD | `CORS_ORIGINS` (o, si no existe, `FRONTEND_URL` + `localhost:3000` + `localhost:8080`) | `http://localhost:3000`, `http://localhost:8080` | `http://localhost:5173` |
 
-- El puerto por defecto de Vite (5173) no está permitido. Para desarrollar sin cambiar la configuración, levanta Vite en el puerto **3000** o usa el proxy de Vite.
+- El puerto por defecto de Vite (5173) no está permitido. Verificado el 21-oct-2026: el preflight desde `localhost:5173` responde **400** en los dos servicios y desde `localhost:3000` responde **200**.
+- **En desarrollo la web usa el proxy de Vite** (`vite.config.ts`): `/api/auth/*` va a MS-Auth y `/api/crud/*` a MS-CRUD. Por eso, en desarrollo, `VITE_AUTH_URL=/api/auth` y `VITE_CRUD_URL=/api/crud`, y una URL como `${VITE_AUTH_URL}/auth/login` queda en `/api/auth/auth/login`. Detalle en [`API.md`](API.md) §3.
 - Para producción hay que añadir el dominio de la web a `FRONTEND_URL` (MS-Auth) y a `CORS_ORIGINS` (MS-CRUD) en Render.
 
 ### 1.6 Errores
