@@ -104,6 +104,7 @@ Detalle en [`PRUEBAS.md`](PRUEBAS.md).
 
 | Documento | Contenido |
 | --- | --- |
+| [`SPEC.md`](SPEC.md) | **Reglas de programación del repo (personas e IA). Empieza aquí** |
 | [`API.md`](API.md) | Cliente generado del OpenAPI, proxy, uso y avisos del contrato |
 | [`PETICIONES.md`](PETICIONES.md) | Los endpoints de MS-Auth, MS-CRUD y MS-PPG uno por uno |
 | [`IMPORTS.md`](IMPORTS.md) | Reglas de imports y de ubicación del código |
