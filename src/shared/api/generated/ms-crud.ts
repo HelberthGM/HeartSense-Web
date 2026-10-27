@@ -494,76 +494,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ppg_samples/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Samples */
-        get: operations["get_samples_ppg_samples__get"];
-        put?: never;
-        /** Create Sample */
-        post: operations["create_sample_ppg_samples__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ppg_samples/session/{id_session}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Samples By Session */
-        get: operations["get_samples_by_session_ppg_samples_session__id_session__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ppg_samples/{id_sample}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update Sample */
-        put: operations["update_sample_ppg_samples__id_sample__put"];
-        post?: never;
-        /** Delete Sample */
-        delete: operations["delete_sample_ppg_samples__id_sample__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ppg_samples/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Samples Bulk */
-        post: operations["create_samples_bulk_ppg_samples_bulk_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/severity-levels/": {
         parameters: {
             query?: never;
@@ -687,6 +617,47 @@ export interface paths {
         post?: never;
         /** Delete Model */
         delete: operations["delete_model_wearable_models__model_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical_validation/batch_upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batch Upload Clinical Records
+         * @description Sincronización masiva y transaccional de mediciones clínicas del estudio.
+         *     Asocia todas las mediciones al evaluator_user_id obtenido del JWT.
+         */
+        post: operations["batch_upload_clinical_records_clinical_validation_batch_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical_validation/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Clinical Records
+         * @description Lista las mediciones clínicas sincronizadas para el evaluador autenticado.
+         */
+        get: operations["list_clinical_records_clinical_validation_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -818,6 +789,24 @@ export interface components {
             name: string;
             /** Id Region */
             id_region: number;
+        };
+        /** ClinicalBatchSyncRequest */
+        ClinicalBatchSyncRequest: {
+            /** Records */
+            records: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** ClinicalBatchSyncResponse */
+        ClinicalBatchSyncResponse: {
+            /** Status */
+            status: string;
+            /** Synced Count */
+            synced_count: number;
+            /** Synced Ids */
+            synced_ids: string[];
+            /** Evaluator User Id */
+            evaluator_user_id?: number | null;
         };
         /** ComputeStatusCreate */
         ComputeStatusCreate: {
@@ -1118,34 +1107,6 @@ export interface components {
             updated_at: string;
             /** Is Delta Encoded */
             is_delta_encoded: boolean;
-        };
-        /** PpgSampleCreate */
-        PpgSampleCreate: {
-            /** Id Session */
-            id_session: number;
-            /** Ts */
-            ts: number;
-            /** Green */
-            green: number;
-            /** Red */
-            red?: number | null;
-            /** Ir */
-            ir?: number | null;
-        };
-        /** PpgSampleResponse */
-        PpgSampleResponse: {
-            /** Id Ppg Sample */
-            id_ppg_sample: number;
-            /** Id Session */
-            id_session: number;
-            /** Ts */
-            ts: number;
-            /** Green */
-            green: number;
-            /** Red */
-            red?: number | null;
-            /** Ir */
-            ir?: number | null;
         };
         /** RegionCreate */
         RegionCreate: {
@@ -3116,215 +3077,6 @@ export interface operations {
             };
         };
     };
-    get_samples_ppg_samples__get: {
-        parameters: {
-            query?: {
-                /** @description Filter records. <miembro>:<valor> */
-                query?: string | null;
-                /** @description Maximum number of records to return */
-                limit?: number | null;
-                /** @description Number of records to skip */
-                offset?: number | null;
-                /** @description Field used to order the results */
-                orderBy?: string | null;
-                /** @description Sort direction: asc or desc */
-                sort?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PpgSampleResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_sample_ppg_samples__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PpgSampleCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PpgSampleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_samples_by_session_ppg_samples_session__id_session__get: {
-        parameters: {
-            query?: {
-                query?: string | null;
-                limit?: number | null;
-                offset?: number | null;
-                orderBy?: string | null;
-                sort?: string | null;
-            };
-            header?: never;
-            path: {
-                id_session: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PpgSampleResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_sample_ppg_samples__id_sample__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id_sample: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PpgSampleCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PpgSampleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_sample_ppg_samples__id_sample__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id_sample: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_samples_bulk_ppg_samples_bulk_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PpgSampleCreate"][];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_severities_severity_levels__get: {
         parameters: {
             query?: {
@@ -3863,6 +3615,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    batch_upload_clinical_records_clinical_validation_batch_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalBatchSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalBatchSyncResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_clinical_records_clinical_validation_records_get: {
+        parameters: {
+            query?: {
+                /** @description Filtrar por 'AF' o 'CONTROL' */
+                cohort?: string | null;
+                /** @description Filtrar por código de paciente */
+                patient_code?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

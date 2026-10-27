@@ -4,6 +4,11 @@
 // Las copias se versionan: el build no depende de que Render esté despierto y un diff
 // muestra si el backend cambió su contrato. Solo hace lecturas (GET).
 // Variables opcionales: AUTH_API_URL y CRUD_API_URL (por defecto, producción).
+//
+// La web no maneja señal PPG: no consume MS-PPG ni escribe muestras. Por eso se quitan de
+// la copia de MS-CRUD las rutas de EXCLUDED_PATH_PREFIXES y los esquemas que solo ellas
+// usaban, y el cliente generado no las ofrece. Las muestras de una sesión se leen con
+// GET /history/?include_samples=true.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,11 +19,13 @@ const OUT_DIR = join(ROOT, 'openapi');
 const SERVICES = [
   {
     file: 'ms-auth.json',
-    url: process.env.AUTH_API_URL ?? 'https://heartsense-authentication.onrender.com',
+    url: process.env.AUTH_API_URL ?? 'https://ms-auth-as.onrender.com',
+    excludedPathPrefixes: [],
   },
   {
     file: 'ms-crud.json',
-    url: process.env.CRUD_API_URL ?? 'https://ppg-monitoring-api-j9dr.onrender.com',
+    url: process.env.CRUD_API_URL ?? 'https://ms-crud.onrender.com',
+    excludedPathPrefixes: ['/ppg_samples'],
   },
 ];
 
@@ -51,12 +58,55 @@ async function fetchSpec(baseUrl) {
   throw new Error(`no se pudo descargar ${url}: ${lastError?.message}`);
 }
 
+// Todos los nombres de esquema a los que llega un `$ref` dentro de `node`.
+function collectRefs(node, found = new Set()) {
+  if (Array.isArray(node)) node.forEach((item) => collectRefs(item, found));
+  else if (node && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node)) {
+      if (key === '$ref' && typeof value === 'string') {
+        const match = value.match(/^#\/components\/schemas\/(.+)$/);
+        if (match) found.add(match[1]);
+      } else collectRefs(value, found);
+    }
+  }
+  return found;
+}
+
+// Quita las rutas excluidas y luego los esquemas que ya nadie referencia.
+function excludePaths(spec, prefixes) {
+  const removed = Object.keys(spec.paths).filter((path) =>
+    prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)),
+  );
+  removed.forEach((path) => delete spec.paths[path]);
+
+  const schemas = spec.components?.schemas ?? {};
+  const reachable = collectRefs(spec.paths);
+  const pending = [...reachable];
+  while (pending.length) {
+    for (const name of collectRefs(schemas[pending.pop()])) {
+      if (!reachable.has(name)) {
+        reachable.add(name);
+        pending.push(name);
+      }
+    }
+  }
+  const prunedSchemas = Object.keys(schemas).filter((name) => !reachable.has(name));
+  prunedSchemas.forEach((name) => delete schemas[name]);
+  return { removed, prunedSchemas };
+}
+
 mkdirSync(OUT_DIR, { recursive: true });
 
 const results = await Promise.allSettled(
-  SERVICES.map(async ({ file, url }) => {
+  SERVICES.map(async ({ file, url, excludedPathPrefixes }) => {
     const started = Date.now();
     const spec = await fetchSpec(url);
+    const { removed, prunedSchemas } = excludePaths(spec, excludedPathPrefixes);
+    if (removed.length) {
+      console.log(
+        `  ${file}: se excluyen ${removed.join(', ')} (y ${prunedSchemas.length} esquemas sin uso)`,
+      );
+    }
     // JSON con sangría estable para que los diffs entre versiones sean legibles.
     writeFileSync(join(OUT_DIR, file), `${JSON.stringify(spec, null, 2)}\n`);
     const ops = Object.values(spec.paths).reduce((n, item) => n + Object.keys(item).length, 0);

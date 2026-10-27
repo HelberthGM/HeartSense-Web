@@ -3730,469 +3730,6 @@
         ]
       }
     },
-    "/ppg_samples/": {
-      "post": {
-        "tags": [
-          "PpgSamples"
-        ],
-        "summary": "Create Sample",
-        "operationId": "create_sample_ppg_samples__post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PpgSampleCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PpgSampleResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "PpgSamples"
-        ],
-        "summary": "Get Samples",
-        "operationId": "get_samples_ppg_samples__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter records. <miembro>:<valor>",
-              "title": "Query"
-            },
-            "description": "Filter records. <miembro>:<valor>"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Maximum number of records to return",
-              "title": "Limit"
-            },
-            "description": "Maximum number of records to return"
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Number of records to skip",
-              "title": "Offset"
-            },
-            "description": "Number of records to skip"
-          },
-          {
-            "name": "orderBy",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Field used to order the results",
-              "title": "Orderby"
-            },
-            "description": "Field used to order the results"
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^(asc|desc)$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Sort direction: asc or desc",
-              "default": "asc",
-              "title": "Sort"
-            },
-            "description": "Sort direction: asc or desc"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PpgSampleResponse"
-                  },
-                  "title": "Response Get Samples Ppg Samples  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/ppg_samples/session/{id_session}": {
-      "get": {
-        "tags": [
-          "PpgSamples"
-        ],
-        "summary": "Get Samples By Session",
-        "operationId": "get_samples_by_session_ppg_samples_session__id_session__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id_session",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Id Session"
-            }
-          },
-          {
-            "name": "query",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Query"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Offset"
-            }
-          },
-          {
-            "name": "orderBy",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Orderby"
-            }
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^(asc|desc)$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": "asc",
-              "title": "Sort"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PpgSampleResponse"
-                  },
-                  "title": "Response Get Samples By Session Ppg Samples Session  Id Session  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/ppg_samples/{id_sample}": {
-      "delete": {
-        "tags": [
-          "PpgSamples"
-        ],
-        "summary": "Delete Sample",
-        "operationId": "delete_sample_ppg_samples__id_sample__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id_sample",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Id Sample"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "PpgSamples"
-        ],
-        "summary": "Update Sample",
-        "operationId": "update_sample_ppg_samples__id_sample__put",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id_sample",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Id Sample"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PpgSampleCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PpgSampleResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/ppg_samples/bulk": {
-      "post": {
-        "tags": [
-          "PpgSamples"
-        ],
-        "summary": "Create Samples Bulk",
-        "operationId": "create_samples_bulk_ppg_samples_bulk_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "items": {
-                  "$ref": "#/components/schemas/PpgSampleCreate"
-                },
-                "type": "array",
-                "title": "Data"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/severity-levels/": {
       "post": {
         "tags": [
@@ -5287,6 +4824,149 @@
           }
         }
       }
+    },
+    "/clinical_validation/batch_upload": {
+      "post": {
+        "tags": [
+          "ClinicalValidation"
+        ],
+        "summary": "Batch Upload Clinical Records",
+        "description": "Sincronización masiva y transaccional de mediciones clínicas del estudio.\nAsocia todas las mediciones al evaluator_user_id obtenido del JWT.",
+        "operationId": "batch_upload_clinical_records_clinical_validation_batch_upload_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalBatchSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalBatchSyncResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/clinical_validation/records": {
+      "get": {
+        "tags": [
+          "ClinicalValidation"
+        ],
+        "summary": "List Clinical Records",
+        "description": "Lista las mediciones clínicas sincronizadas para el evaluador autenticado.",
+        "operationId": "list_clinical_records_clinical_validation_records_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtrar por 'AF' o 'CONTROL'",
+              "title": "Cohort"
+            },
+            "description": "Filtrar por 'AF' o 'CONTROL'"
+          },
+          {
+            "name": "patient_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtrar por código de paciente",
+              "title": "Patient Code"
+            },
+            "description": "Filtrar por código de paciente"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5581,6 +5261,60 @@
           "id_region"
         ],
         "title": "CityResponse"
+      },
+      "ClinicalBatchSyncRequest": {
+        "properties": {
+          "records": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "records"
+        ],
+        "title": "ClinicalBatchSyncRequest"
+      },
+      "ClinicalBatchSyncResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "synced_count": {
+            "type": "integer",
+            "title": "Synced Count"
+          },
+          "synced_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Synced Ids"
+          },
+          "evaluator_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluator User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "synced_count",
+          "synced_ids"
+        ],
+        "title": "ClinicalBatchSyncResponse"
       },
       "ComputeStatusCreate": {
         "properties": {
@@ -6365,101 +6099,6 @@
           "is_delta_encoded"
         ],
         "title": "MonitoringSessionResponse"
-      },
-      "PpgSampleCreate": {
-        "properties": {
-          "id_session": {
-            "type": "integer",
-            "title": "Id Session"
-          },
-          "ts": {
-            "type": "integer",
-            "title": "Ts"
-          },
-          "green": {
-            "type": "integer",
-            "title": "Green"
-          },
-          "red": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Red"
-          },
-          "ir": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ir"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id_session",
-          "ts",
-          "green"
-        ],
-        "title": "PpgSampleCreate"
-      },
-      "PpgSampleResponse": {
-        "properties": {
-          "id_ppg_sample": {
-            "type": "integer",
-            "title": "Id Ppg Sample"
-          },
-          "id_session": {
-            "type": "integer",
-            "title": "Id Session"
-          },
-          "ts": {
-            "type": "integer",
-            "title": "Ts"
-          },
-          "green": {
-            "type": "integer",
-            "title": "Green"
-          },
-          "red": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Red"
-          },
-          "ir": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ir"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id_ppg_sample",
-          "id_session",
-          "ts",
-          "green"
-        ],
-        "title": "PpgSampleResponse"
       },
       "RegionCreate": {
         "properties": {

@@ -7,15 +7,16 @@ import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 // Servicios en Render. Se pueden cambiar (p. ej. a un backend local) con
 // AUTH_PROXY_TARGET y CRUD_PROXY_TARGET en .env.local; no llevan prefijo VITE_
 // porque solo los usa este archivo y no deben llegar al navegador.
-const DEFAULT_AUTH_TARGET = 'https://heartsense-authentication.onrender.com'
-const DEFAULT_CRUD_TARGET = 'https://ppg-monitoring-api-j9dr.onrender.com'
+const DEFAULT_AUTH_TARGET = 'https://ms-auth-as.onrender.com'
+const DEFAULT_CRUD_TARGET = 'https://ms-crud.onrender.com'
 
 // Render duerme los servicios gratuitos: el primer arranque puede tardar ~120 s.
 const COLD_START_TIMEOUT_MS = 130_000
 
 // /api/auth/* → MS-Auth y /api/crud/* → MS-CRUD. El navegador solo habla con el
 // servidor de Vite (mismo origen), así que no depende de qué orígenes acepte cada
-// servicio por CORS (ninguno acepta localhost:5173).
+// servicio por CORS: esa configuración la controla el equipo del backend en Render y
+// puede cambiar sin aviso.
 function serviceProxy(prefix: string, target: string): ProxyOptions {
   return {
     target,
