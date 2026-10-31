@@ -1,0 +1,8 @@
+/**
+ * HeartSense Design System
+ * Importar en main.tsx/main.jsx para tener todos los tokens disponibles
+ */
+
+@import './tokens.css';
+@import './base.css';
+@import './components.css';

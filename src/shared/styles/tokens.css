@@ -1,0 +1,135 @@
+/**
+ * Tokens de diseño de HeartSense Web
+ * Fuente: ESTILOS.md (secciones 2,3,4,8)
+ * Usar SIEMPRE estos tokens. No añadir hex literales fuera de este archivo.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Tipografía */
+  --hs-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --hs-letter-spacing: 0;
+  --hs-font-feature-settings: 'cv11', 'ss01';
+
+  /* Escala tipográfica */
+  --hs-text-display-lg: 2.25rem; /* 36px */
+  --hs-text-display-md: 1.875rem; /* 30px */
+  --hs-text-display-sm: 1.6875rem; /* 27px */
+  --hs-text-headline-lg: 1.5625rem; /* 25px */
+  --hs-text-headline-md: 1.375rem; /* 22px */
+  --hs-text-headline-sm: 1.25rem; /* 20px */
+  --hs-text-title-lg: 1.125rem; /* 18px */
+  --hs-text-title-md: 1rem; /* 16px */
+  --hs-text-title-sm: 0.875rem; /* 14px */
+  --hs-text-body-lg: 0.875rem; /* 14px */
+  --hs-text-body-md: 0.8125rem; /* 13px */
+  --hs-text-body-sm: 0.6875rem; /* 11px */
+  --hs-text-label-lg: 0.875rem; /* 14px */
+  --hs-text-label-md: 0.8125rem; /* 13px */
+  --hs-text-label-sm: 0.6875rem; /* 11px */
+
+  /* Pesos */
+  --hs-weight-regular: 400;
+  --hs-weight-medium: 500;
+  --hs-weight-semibold: 600;
+  --hs-weight-bold: 700;
+  --hs-weight-extrabold: 800;
+
+  /* Line heights */
+  --hs-lh-tight: 1.0;
+  --hs-lh-normal: 1.25;
+  --hs-lh-snug: 1.2;
+
+  /* Primitivos - Rosa de marca */
+  --hs-rose-50: #FFFBFC;
+  --hs-rose-100: #FBEDEE;
+  --hs-rose-200: #F7E7EA;
+  --hs-rose-300: #F6CDD1;
+  --hs-rose-400: #E9C2C2;
+  --hs-rose-500: #E7C0C5;
+  --hs-rose-600: #D9A8A8;
+  --hs-rose-700: #D18494;
+  --hs-rose-800: #B95F72;
+  --hs-rose-900: #7A5060;
+
+  /* Primitivos - Superficies / fondos */
+  --hs-surface: #FFFFFF;
+  --hs-bg-default: #F3EFF1;
+  --hs-bg-scan: #F4EEF2;
+  --hs-bg-capture: #F4F1F3;
+  --hs-bg-info: #F0EFF7;
+  --hs-bg-results: #F6F2F5;
+
+  /* Primitivos - Tinta / neutros */
+  --hs-ink-900: #1F1F1F;
+  --hs-ink-850: #1B1720;
+  --hs-ink-800: #2C2A31;
+  --hs-ink-500: #7A5060;
+  --hs-ink-300: #CFD0D2;
+  --hs-ink-000: #FFFFFF;
+
+  /* Estados (consolidados) */
+  --hs-success: #2F7E3A;
+  --hs-success-ink: #2F7E3A;
+  --hs-success-bg: #E9F7EC;
+  --hs-warning: #E0AF3A;
+  --hs-warning-ink: #B67A15;
+  --hs-warning-bg: #F6F1E7;
+  --hs-error: #C7433D;
+  --hs-error-ink: #B23B3B;
+  --hs-error-bg: #FFECEB;
+  --hs-info: #6E74D5;
+  --hs-info-ink: #5B62B8;
+  --hs-info-bg: #E8EEF8;
+
+  /* Sombras y overlays */
+  --hs-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --hs-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.10);
+  --hs-shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.14);
+  --hs-overlay: rgba(0, 0, 0, 0.88);
+  --hs-scrim: rgba(0, 0, 0, 0.13);
+
+  /* Semánticos */
+  --hs-color-primary: var(--hs-rose-400);
+  --hs-color-on-primary: var(--hs-ink-900);
+  --hs-color-primary-alt: var(--hs-rose-600);
+  --hs-color-on-primary-alt: var(--hs-ink-900);
+  --hs-color-accent: var(--hs-rose-800);
+  --hs-color-on-accent: #FFFFFF;
+
+  --hs-color-bg: var(--hs-bg-default);
+  --hs-color-surface: var(--hs-surface);
+  --hs-color-text: var(--hs-ink-900);
+  --hs-color-text-secondary: var(--hs-ink-500);
+  --hs-color-text-inverse: var(--hs-ink-000);
+  --hs-color-disabled: var(--hs-ink-300);
+  --hs-color-border: var(--hs-rose-300);
+
+  /* Espaciado (base 4pt - ⚠️ PROVISIONAL) */
+  --hs-space-0: 0;
+  --hs-space-1: 4px;
+  --hs-space-2: 8px;
+  --hs-space-3: 12px;
+  --hs-space-4: 16px;
+  --hs-space-5: 20px;
+  --hs-space-6: 24px;
+  --hs-space-8: 32px;
+  --hs-space-10: 40px;
+  --hs-space-12: 48px;
+
+  /* Radios (⚠️ PROVISIONAL) */
+  --hs-radius-sm: 8px;
+  --hs-radius-md: 12px;
+  --hs-radius-lg: 16px;
+  --hs-radius-xl: 24px;
+  --hs-radius-pill: 9999px;
+
+  /* Layout */
+  --hs-container-max: 1200px;
+  --hs-breakpoint-sm: 640px;
+  --hs-breakpoint-md: 768px;
+  --hs-breakpoint-lg: 1024px;
+  --hs-breakpoint-xl: 1280px;
+  --hs-touch-target-min: 44px;
+}
