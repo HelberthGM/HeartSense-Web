@@ -4,7 +4,7 @@ import { z } from 'zod';
 // Los valores por defecto apuntan al proxy de Vite (vite.config.ts), que se usa en
 // desarrollo y en tests. El build de producción toma las URLs de Render de .env.production.
 const envSchema = z.object({
-  VITE_AUTH_URL: z.string().trim().min(1).default('/api/auth'),
+  VITE_AUTH_URL: z.string().trim().min(1).default('/api'),
   VITE_CRUD_URL: z.string().trim().min(1).default('/api/crud'),
   VITE_POLL_INTERVAL_MS: z.coerce.number().int().min(5_000).default(15_000),
 });

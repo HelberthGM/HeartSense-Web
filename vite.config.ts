@@ -31,8 +31,17 @@ function serviceProxy(prefix: string, target: string): ProxyOptions {
 export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, process.cwd(), '')
   const proxy = {
-    '/api/auth': serviceProxy('/api/auth', fileEnv.AUTH_PROXY_TARGET || DEFAULT_AUTH_TARGET),
     '/api/crud': serviceProxy('/api/crud', fileEnv.CRUD_PROXY_TARGET || DEFAULT_CRUD_TARGET),
+    '/api': {
+      target: fileEnv.AUTH_PROXY_TARGET || DEFAULT_AUTH_TARGET,
+      changeOrigin: true,
+      rewrite: (path) => {
+        // /api/auth/login -> /auth/login
+        return path.replace(/^\/api/, '') || '/';
+      },
+      timeout: COLD_START_TIMEOUT_MS,
+      proxyTimeout: COLD_START_TIMEOUT_MS,
+    },
   }
 
   return {
