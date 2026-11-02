@@ -17,6 +17,13 @@ export default function LoginPage() {
     document.title = 'Iniciar sesión · Auricular Sense';
   }, []);
 
+  useEffect(() => {
+    if (status === 'authenticated') {
+      window.history.replaceState(null, '', '/dashboard');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  }, [status]);
+
   return (
     <main className="auth-page">
       <section className="auth-panel" aria-label="Acceso a tu cuenta">
