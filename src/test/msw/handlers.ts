@@ -30,4 +30,20 @@ export const handlers = [
   http.get(`${env.crudUrl}/history/`, ({ request }) =>
     hasBearer(request) ? HttpResponse.json(historyFixture) : unauthorized(),
   ),
+
+  // Catálogo geográfico que usa el formulario de registro (rutas públicas).
+  http.get(`${env.crudUrl}/countries/`, () =>
+    HttpResponse.json([
+      { id_country: 1, name: 'Colombia' },
+      { id_country: 2, name: 'Chile' },
+    ]),
+  ),
+
+  http.get(`${env.crudUrl}/regions/`, () =>
+    HttpResponse.json([{ id_region: 1, name: 'Cundinamarca', id_country: 1 }]),
+  ),
+
+  http.get(`${env.crudUrl}/cities/`, () =>
+    HttpResponse.json([{ id_city: 1, name: 'Bogotá', id_region: 1 }]),
+  ),
 ];

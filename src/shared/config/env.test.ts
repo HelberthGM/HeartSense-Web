@@ -7,7 +7,7 @@ const ORIGIN = 'http://localhost:5173';
 describe('parseEnv', () => {
   it('usa el proxy de Vite por defecto y lo vuelve absoluto', () => {
     expect(parseEnv({}, ORIGIN)).toEqual({
-      authUrl: 'http://localhost:5173/api/auth',
+      authUrl: 'http://localhost:5173/api',
       crudUrl: 'http://localhost:5173/api/crud',
       pollIntervalMs: 15_000,
     });

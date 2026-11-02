@@ -128,13 +128,24 @@ Detalle en [`PRUEBAS.md`](PRUEBAS.md).
 ├── public/                   # Estáticos servidos en la raíz (favicon, icons.svg)
 └── src/
     ├── main.tsx              # Bootstrap de React (StrictMode + createRoot)
-    ├── App.tsx               # Plantilla de Vite (se reemplaza por app/ en la F1)
+    ├── app/
+    │   ├── App.tsx           # Composición: AuthProvider + RouterProvider
+    │   └── router.tsx        # Rutas (hoy /login; / redirige allí)
+    ├── features/
+    │   └── auth/             # Login y registro
+    │       ├── index.ts      # authRoutes
+    │       ├── pages/LoginPage.tsx
+    │       ├── components/   # LoginForm, RegisterForm, BrandPanel, FormField
+    │       ├── schemas.ts    # Validación Zod (login y registro)
+    │       └── use-locations.ts  # País → región → ciudad desde MS-CRUD
     ├── shared/
     │   ├── config/env.ts     # Variables VITE_* validadas
-    │   ├── auth/token-store.ts  # Access en memoria, refresh en sessionStorage
-    │   └── api/
-    │       ├── clients.ts    # authApi y crudApi (openapi-fetch) + Bearer
-    │       └── generated/    # GENERADO por npm run api:generate — no editar
+    │   ├── auth/             # token-store, auth-service, AuthProvider, useAuth
+    │   ├── api/
+    │   │   ├── clients.ts    # authApi y crudApi (openapi-fetch) + Bearer
+    │   │   ├── errors.ts     # Errores de la API a mensajes en español
+    │   │   └── generated/    # GENERADO por npm run api:generate — no editar
+    │   └── styles/           # tokens.css, base.css, components.css
     ├── test/                 # setup.ts, msw/, fixtures/ (solo para tests)
     └── assets/               # Imágenes y assets importados por JS
 ```
@@ -144,7 +155,7 @@ El árbol completo hacia el que crece (`app/`, `features/`, `shared/domain`, `sh
 ## Convenciones y notas para devs
 
 - **TypeScript:** componentes en `.tsx` y el resto en `.ts`. Exports e imports según [`IMPORTS.md`](IMPORTS.md) (alias `@/`, `export default` solo en `pages/`, `import type` para tipos).
-- **Routing:** `react-router-dom` v7 (API declarativa/moderna). Si no se usan rutas todavía, el import ya está disponible en dependencias.
+- **Routing:** `react-router-dom` v7 con `createBrowserRouter` en `src/app/router.tsx`. Hoy la única ruta es `/login`; `/` y cualquier ruta desconocida redirigen allí.
 - **Antes de commitear:** `npm run lint`, `npm run check:imports`, `npm run typecheck` y `npm test`. Lint: reglas activas `react/rules-of-hooks` (error) y `react/only-export-components` (warn); ver `.oxlintrc.json`.
 - **Build check:** `npm run build` (incluye la verificación de tipos) debe pasar antes de un PR.
 - **Assets:** importar desde `src/assets/` (Vite resuelve y versiona el hash); los estáticos van en `public/`.

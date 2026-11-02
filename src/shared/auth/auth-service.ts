@@ -6,6 +6,18 @@ export type LoginCredentials = {
   password: string;
 };
 
+/** Body de `POST /auth/register` (RegisterRequest del OpenAPI). */
+export type RegisterPayload = {
+  id_city: number;
+  weight_kg: number;
+  height_cm: number;
+  email: string;
+  password: string;
+  first_name: string;
+  last_name: string;
+  birth_date: string;
+};
+
 export async function login(credentials: LoginCredentials) {
   const { data, error } = await authApi.POST('/auth/login', {
     body: credentials,
@@ -15,11 +27,22 @@ export async function login(credentials: LoginCredentials) {
     throw error ?? new Error('Error al iniciar sesión');
   }
 
-  // Guardamos access + refresh (refresh lo envía MS-Auth)
   setTokens({
     accessToken: data.access_token,
     refreshToken: data.refresh_token,
   });
+
+  return data;
+}
+
+export async function register(payload: RegisterPayload) {
+  const { data, error } = await authApi.POST('/auth/register', {
+    body: payload,
+  });
+
+  if (error || !data) {
+    throw error ?? new Error('Error al crear la cuenta');
+  }
 
   return data;
 }
@@ -39,10 +62,7 @@ export async function refresh() {
     throw error ?? new Error('No se pudo renovar la sesión');
   }
 
-  // En /auth/refresh MS-Auth NO devuelve refresh_token nuevo, solo access_token
-  setTokens({
-    accessToken: data.access_token,
-  });
+  setTokens({ accessToken: data.access_token });
 
   return data;
 }

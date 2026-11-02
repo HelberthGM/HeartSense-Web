@@ -77,6 +77,6 @@ describe('clientes generados del OpenAPI', () => {
     await authApi.GET('/');
     await crudApi.GET('/');
 
-    expect(hosts).toEqual(['/api/auth/', '/api/crud/']);
+    expect(hosts).toEqual(['/api/', '/api/crud/']);
   });
 });
