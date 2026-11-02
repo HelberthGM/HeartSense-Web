@@ -25,7 +25,7 @@ describe('LoginPage', () => {
       'true',
     );
     expect(screen.getByLabelText(/correo electrónico/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/contraseña/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^contraseña$/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /continuar con google/i })).toBeInTheDocument();
   });
 
@@ -51,7 +51,8 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText(/peso \(kg\)/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/altura \(cm\)/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/correo electrónico/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/contraseña/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^contraseña$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/confirmar contraseña/i)).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'Colombia' })).toBeInTheDocument();
   });
 });

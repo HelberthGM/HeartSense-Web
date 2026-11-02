@@ -4,7 +4,7 @@ import { apiErrorMessage } from '@/shared/api/errors';
 import { useAuth } from '@/shared/auth/use-auth';
 import { register as registerAccount } from '@/shared/auth/auth-service';
 
-import { registerSchema, fieldErrors } from '../schemas';
+import { registerSchema, fieldErrors, MAX_BIRTH_DATE } from '../schemas';
 import { useLocations } from '../use-locations';
 import { FormField } from './FormField';
 
@@ -31,6 +31,7 @@ const EMPTY_FORM: RegisterState = {
 export function RegisterForm() {
   const { login } = useAuth();
   const [values, setValues] = useState<RegisterState>(EMPTY_FORM);
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [countryId, setCountryId] = useState<number | undefined>();
   const [regionId, setRegionId] = useState<number | undefined>();
   const [cityId, setCityId] = useState<number | undefined>();
@@ -70,6 +71,11 @@ export function RegisterForm() {
       return;
     }
 
+    if (parsed.data.password !== confirmPassword) {
+      setErrors({ confirmPassword: 'Las contraseñas no coinciden.' });
+      return;
+    }
+
     setErrors({});
     setSubmitting(true);
     try {
@@ -84,6 +90,7 @@ export function RegisterForm() {
       await login({ email: parsed.data.email, password: parsed.data.password });
       setSuccess(true);
       setValues(EMPTY_FORM);
+      setConfirmPassword('');
       setCountryId(undefined);
       setRegionId(undefined);
       setCityId(undefined);
@@ -154,6 +161,7 @@ export function RegisterForm() {
             className="hs-input"
             type="date"
             autoComplete="bday"
+            max={MAX_BIRTH_DATE}
             value={values.birth_date}
             onChange={(event) => update('birth_date', event.target.value)}
             aria-invalid={Boolean(errors.birth_date)}
@@ -302,7 +310,7 @@ export function RegisterForm() {
           id="register-password"
           label="Contraseña"
           error={errors.password}
-          hint="Mínimo 8 caracteres."
+          hint="Más de 8 caracteres."
           fullWidth
         >
           <input
@@ -320,6 +328,30 @@ export function RegisterForm() {
                 : values.password.length === 0
                   ? 'register-password-hint'
                   : undefined
+            }
+          />
+        </FormField>
+
+        <FormField
+          id="register-confirm-password"
+          label="Confirmar contraseña"
+          error={errors.confirmPassword}
+          fullWidth
+        >
+          <input
+            id="register-confirm-password"
+            className="hs-input"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Repite la contraseña"
+            value={confirmPassword}
+            onChange={(event) => {
+              setConfirmPassword(event.target.value);
+              setErrors((current) => ({ ...current, confirmPassword: '' }));
+            }}
+            aria-invalid={Boolean(errors.confirmPassword)}
+            aria-describedby={
+              errors.confirmPassword ? 'register-confirm-password-error' : undefined
             }
           />
         </FormField>

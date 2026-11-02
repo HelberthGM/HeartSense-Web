@@ -52,8 +52,23 @@ describe('esquemas del formulario de auth', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       const errors = fieldErrors(result.error);
-      expect(errors.birth_date).toMatch(/futuro/i);
+      expect(errors.birth_date).toMatch(/posterior a hoy/i);
       expect(errors.id_city).toMatch(/ciudad/i);
     }
+  });
+
+  it('exige más de 8 caracteres en la contraseña', () => {
+    const base = {
+      first_name: 'Ana',
+      last_name: 'Pérez',
+      birth_date: '1995-01-01',
+      weight_kg: '70',
+      height_cm: '168',
+      id_city: '1',
+      email: 'ana@example.com',
+    };
+
+    expect(registerSchema.safeParse({ ...base, password: '12345678' }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, password: '123456789' }).success).toBe(true);
   });
 });
