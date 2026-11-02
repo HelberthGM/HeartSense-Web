@@ -73,7 +73,7 @@ function getRefreshedToken(): Promise<string | null> {
 
 async function withAutoRefresh(request: Request, init: RequestInit): Promise<Response> {
   // Clonamos para poder reintentar
-  const response = await globalThis.fetch(request, init);
+  const response = await originalFetch(request, init);
   if (response.status !== 401) return response;
 
   // No intentar refresh en login/refresh/register
@@ -86,7 +86,7 @@ async function withAutoRefresh(request: Request, init: RequestInit): Promise<Res
   const retryHeaders = new Headers(request.headers);
   retryHeaders.set('Authorization', `Bearer ${newToken}`);
   const retryReq = new Request(request, { headers: retryHeaders });
-  return globalThis.fetch(retryReq, init);
+  return originalFetch(retryReq, init);
 }
 
 // Reemplazamos fetch global para interceptar 401 a nivel de fetch
