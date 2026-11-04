@@ -102,7 +102,7 @@ Cambiar cualquiera de estas decisiones exige una propuesta escrita (un ADR) apro
 | Validación | Zod 4 (variables de entorno y formularios) | Instalado |
 | Tests | Vitest 5, jsdom, Testing Library, MSW 2 | Instalado |
 | Lint | OxLint (plugins `react`, `typescript`, `oxc`) | Instalado |
-| Caché, peticiones y polling | TanStack Query | Previsto (F1) |
+| Peticiones, caché y polling | Hooks propios `use-*.ts` sobre `openapi-fetch` (§6.5). **No se usa TanStack Query** (decisión del equipo, 04-nov-2026) | Vigente |
 | Formularios | React Hook Form + Zod | Previsto (F1) |
 | Gráfica de la señal | uPlot | Previsto (F1) |
 | PDF | pdfmake con Inter embebida | Previsto (F2) |
@@ -126,7 +126,7 @@ src/
 ├── app/        # raíz de composición: router, layout, proveedores. ÚNICO que importa features
 ├── shared/
 │   ├── config/ # env.ts (Zod)
-│   ├── api/    # clients.ts, generated/ (no editar), errors.ts, query-keys.ts, queries/
+│   ├── api/    # clients.ts, generated/ (no editar), errors.ts, queries/ (hooks use-*.ts compartidos)
 │   ├── auth/   # token-store, AuthProvider, use-auth, RequireAuth
 │   ├── domain/ # lógica PURA portada de Dart: sin React, sin fetch, sin navegador
 │   ├── lib/    # utilidades del navegador (notificaciones, visibilidad)
@@ -155,7 +155,7 @@ src/
 
 | Elemento | Convención | Ejemplo |
 |---|---|---|
-| Archivos en general | `kebab-case.ts` | `query-keys.ts`, `by-period.ts` |
+| Archivos en general | `kebab-case.ts` | `use-health-record.ts`, `by-period.ts` |
 | Componentes React | `PascalCase.tsx` | `CaptureList.tsx` |
 | Páginas | `PascalCase` terminado en `Page.tsx`, dentro de `pages/` | `HistoryPage.tsx` |
 | Hooks | El archivo `use-algo.ts` exporta `useAlgo` | `use-history.ts` → `useHistory` |
@@ -201,7 +201,15 @@ Los identificadores van **en inglés** (`capture`, `window`, `heartRate`). Los t
 
 ### 6.5 Estado
 
-- El estado del servidor vive en TanStack Query (cuando se instale), con claves centralizadas en `shared/api/query-keys.ts`. No se copia a `useState` ni a un store global.
+- **El estado del servidor se maneja con hooks propios (`use-*.ts`), no con TanStack Query** ni otra librería de caché (decisión del equipo, 04-nov-2026). No se instala TanStack Query, SWR ni similares sin cambiar antes esta regla.
+- **Dónde va el hook:** en `shared/api/queries/` si lo usan varias features; si lo usa una sola, en un `use-*.ts` dentro de esa feature (por ejemplo, `features/auth/use-locations.ts`).
+- **Forma de un hook de datos:**
+  - Llama solo a `authApi` o `crudApi`, dentro de un `useEffect`.
+  - Devuelve `{ data, loading, error, reload }`. `error` es un mensaje ya traducido con `apiErrorMessage()` de `shared/api/errors.ts`, nunca el JSON del backend.
+  - Ignora las respuestas que llegan tarde: usa una bandera `active` o un `AbortController` en la limpieza del efecto, para que una respuesta vieja no pise a una nueva ni actualice un componente desmontado.
+  - Convierte la respuesta cruda al tipo de dominio antes de devolverla (§6.2): el componente no ve el tipo generado.
+- **Caché:** no hay caché global. Si dos componentes de la misma página necesitan el mismo dato, la página llama al hook una vez y pasa el dato por props.
+- El estado del servidor no se copia a un store global.
 - El estado de sesión vive en `AuthProvider` / `use-auth`.
 - El estado local de la interfaz vive en `useState` o `useReducer` dentro del componente.
 - No se añade Redux, Zustand ni otro store global sin justificarlo en el PR.
@@ -292,7 +300,7 @@ Antes de portar una pantalla, **lee el Dart de origen** en `HeartSense-Frontend/
 
 ## 10. "En vivo" por polling
 
-- `GET /history/?limit=10&include_samples=false` cada `env.pollIntervalMs` (15 s; mínimo 5 s), **solo con la pestaña visible**. En TanStack Query: `refetchInterval` + `refetchIntervalInBackground: false`.
+- `GET /history/?limit=10&include_samples=false` cada `env.pollIntervalMs` (15 s; mínimo 5 s), **solo con la pestaña visible**. Se hace con un hook propio que usa `setInterval` y se pausa con `document.visibilityState` (evento `visibilitychange`), con la utilidad de visibilidad en `shared/lib/`. No se usa TanStack Query.
 - Al volver a la pestaña se consulta una vez.
 - Los `id_session` nuevos se agrupan en una captura (§9, regla 2). Si siguen llegando ventanas, se muestra "medición en proceso".
 - Si una ventana nueva trae una alerta de FA, se lanza una notificación del navegador, solo con permiso del usuario.

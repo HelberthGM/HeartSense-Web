@@ -102,4 +102,4 @@ Así npm le pasa al generador el TypeScript del proyecto. Se verificó que la sa
 
 - **Refresh único ante un 401** (WEB-07): middleware que llama una vez a `POST /auth/refresh`, guarda el access nuevo y reintenta. Si vuelve a fallar, cierra la sesión.
 - **`errors.ts`:** normalizar los errores de red, de cold start, 401 y 422 en un tipo común para la interfaz.
-- **`query-keys.ts` y `queries/`:** hooks de TanStack Query (`use-history`, `use-catalogs`, `use-current-user`).
+- **`queries/`:** hooks propios `use-*.ts` compartidos entre features (`use-history`, `use-catalogs`). No se usa TanStack Query: la forma de los hooks está en `SPEC.md` §6.5.
