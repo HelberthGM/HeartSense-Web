@@ -1,0 +1,63 @@
+.profile-page {
+  min-height: 100svh;
+  background: var(--hs-bg-default);
+  color: var(--hs-color-text);
+  text-align: left;
+}
+
+.profile-content {
+  max-width: var(--hs-container-max);
+  margin: 0 auto;
+  padding: clamp(var(--hs-space-8), 6vw, 64px) clamp(var(--hs-space-4), 5vw, var(--hs-space-12));
+}
+
+.profile-content h1 {
+  margin: 0 0 var(--hs-space-6);
+  font-size: clamp(var(--hs-text-display-md), 4vw, var(--hs-text-display-lg));
+  font-weight: var(--hs-weight-semibold);
+}
+
+.profile-identity {
+  max-width: 380px;
+}
+
+.profile-name,
+.profile-email {
+  margin: 0;
+}
+
+.profile-name {
+  font-size: var(--hs-text-title-lg);
+  font-weight: var(--hs-weight-semibold);
+}
+
+.profile-email {
+  margin-top: var(--hs-space-1);
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-md);
+}
+
+/* Botón «Cerrar sesión», movido desde el antiguo panel del dashboard. */
+.profile-logout {
+  width: 100%;
+  min-height: var(--hs-touch-target-min);
+  margin-top: var(--hs-space-4);
+  border: 1px solid var(--hs-rose-300);
+  border-radius: var(--hs-radius-pill);
+  background: var(--hs-color-surface);
+  color: var(--hs-color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile-logout:hover {
+  background: var(--hs-rose-100);
+}
+
+.profile-status {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  margin: 0;
+  color: var(--hs-color-text-secondary);
+}
