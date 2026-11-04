@@ -20,7 +20,7 @@ Se verifican con `npm run check:imports` y en la revisión de cada PR.
 |---|---|---|
 | `config/` | `env.ts`: lee y valida las variables `VITE_*` | nada |
 | `domain/` | Lógica pura portada de Dart: tipos, capturas, agregación, señal, métricas, fechas | solo `domain/` |
-| `api/` | Clientes, `generated/`, errores, `query-keys`, hooks de `queries/` | `config/`, `auth/`, `domain/` |
+| `api/` | Clientes, `generated/`, errores, hooks `use-*.ts` de `queries/` (sin TanStack Query, `SPEC.md` §6.5) | `config/`, `auth/`, `domain/` |
 | `auth/` | `token-store`, `AuthProvider`, `use-auth`, `RequireAuth` | `api/`, `config/`, `lib/` |
 | `lib/` | Utilidades del navegador: notificaciones, visibilidad de página | `config/` |
 | `ui/` | Componentes visuales, gráficas, `WakeUpBanner` | `domain/`, `lib/`, `styles/` |
