@@ -108,6 +108,50 @@
   font-weight: var(--hs-weight-semibold);
 }
 
+/* Menú corto del botón «Perfil»: «Ver perfil» y «Cerrar sesión». */
+.app-header-profile-menu {
+  position: relative;
+}
+
+.app-header-menu {
+  position: absolute;
+  top: calc(100% + var(--hs-space-2));
+  right: 0;
+  display: grid;
+  min-width: 200px;
+  padding: var(--hs-space-2);
+  background: var(--hs-color-surface);
+  border: 1px solid var(--hs-rose-200);
+  border-radius: var(--hs-radius-lg);
+  box-shadow: var(--hs-shadow-lg);
+}
+
+.app-header-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--hs-touch-target-min);
+  padding: 0 var(--hs-space-3);
+  border: 0;
+  border-radius: var(--hs-radius-md);
+  background: transparent;
+  color: var(--hs-color-text);
+  font: inherit;
+  font-size: var(--hs-text-label-lg);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.app-header-menu-item:hover,
+.app-header-menu-item:focus-visible {
+  background: var(--hs-rose-100);
+  color: var(--hs-color-accent);
+}
+
+.app-header-menu-item--danger {
+  color: var(--hs-color-accent);
+}
+
 @media (max-width: 720px) {
   .app-header {
     grid-template-columns: auto 1fr auto;

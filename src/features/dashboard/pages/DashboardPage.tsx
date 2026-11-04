@@ -7,7 +7,7 @@ import { AppHeader } from '@/shared/ui/layout/AppHeader';
 import '../dashboard.css';
 
 export default function DashboardPage() {
-  const { status, user } = useAuth();
+  const { status, user, logout } = useAuth();
 
   useEffect(() => {
     document.title = 'En vivo · Auricular Sense';
@@ -23,7 +23,7 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-page">
-      <AppHeader active="live" />
+      <AppHeader active="live" onLogout={() => void logout()} />
 
       <section className="dashboard-content" aria-labelledby="signal-title">
         <p className="dashboard-eyebrow">Monitoreo</p>

@@ -1,29 +1,63 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { AppHeader } from './AppHeader';
+import { AppHeader, type AppSection } from './AppHeader';
 
-function renderHeader(active?: Parameters<typeof AppHeader>[0]['active']) {
-  return render(
+function renderHeader(active?: AppSection, onLogout = vi.fn()) {
+  render(
     <MemoryRouter>
-      <AppHeader active={active} />
+      <AppHeader active={active} onLogout={onLogout} />
     </MemoryRouter>,
   );
+  return { onLogout };
 }
 
+const profileButton = () => screen.getByRole('button', { name: /perfil/i });
+
 describe('AppHeader', () => {
-  it('lleva a la pantalla de perfil en vez de abrir un panel', () => {
+  it('marca la sección activa', () => {
     renderHeader('live');
 
-    expect(screen.getByRole('link', { name: /perfil/i })).toHaveAttribute('href', '/profile');
     expect(screen.getByRole('link', { name: /en vivo/i })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('marca Perfil como la sección activa', () => {
-    renderHeader('profile');
+  it('el botón Perfil abre un menú con Ver perfil y Cerrar sesión', () => {
+    renderHeader('live');
 
-    expect(screen.getByRole('link', { name: /perfil/i })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: /en vivo/i })).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(profileButton()).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(profileButton());
+
+    expect(profileButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: /ver perfil/i })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
+    expect(screen.getByRole('menuitem', { name: /cerrar sesión/i })).toBeInTheDocument();
+  });
+
+  it('Cerrar sesión llama a onLogout y cierra el menú', () => {
+    const { onLogout } = renderHeader('live');
+
+    fireEvent.click(profileButton());
+    fireEvent.click(screen.getByRole('menuitem', { name: /cerrar sesión/i }));
+
+    expect(onLogout).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('Escape y un clic fuera cierran el menú', () => {
+    renderHeader('live');
+
+    fireEvent.click(profileButton());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(profileButton()).toHaveFocus();
+
+    fireEvent.click(profileButton());
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 });

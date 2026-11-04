@@ -28,7 +28,7 @@ export default function ProfilePage() {
 
   return (
     <main className="profile-page">
-      <AppHeader active="profile" />
+      <AppHeader active="profile" onLogout={() => void logout()} />
 
       <section className="profile-content" aria-labelledby="profile-title">
         <h1 id="profile-title">Perfil</h1>
