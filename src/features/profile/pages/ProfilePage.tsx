@@ -4,12 +4,13 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/shared/auth/use-auth';
 import { AppHeader } from '@/shared/ui/layout/AppHeader';
 
+import { IdentityCard } from '../components/IdentityCard';
 import '../profile.css';
 
 /**
  * Pantalla de perfil (Figma: `PaginaPerfil / Escritorio` y `PaginaPerfil / Móvil`).
- * Versión inicial: reemplaza al panel desplegable que tenía el encabezado del dashboard.
- * Los datos de salud, la ciudad, la edad y los relojes llegan en la rama `feature/profile`.
+ * Plan en docs/documentacion_funcionamiento/features-web.md §3.8.
+ * Paso 1: estructura e identidad. Los bloques de la derecha se llenan en los pasos 2 a 4.
  */
 export default function ProfilePage() {
   const { status, user, logout } = useAuth();
@@ -26,23 +27,42 @@ export default function ProfilePage() {
     return <Navigate to="/login" replace />;
   }
 
+  const handleLogout = () => void logout();
+
   return (
     <main className="profile-page">
-      <AppHeader active="profile" onLogout={() => void logout()} />
+      <AppHeader active="profile" onLogout={handleLogout} />
 
-      <section className="profile-content" aria-labelledby="profile-title">
-        <h1 id="profile-title">Perfil</h1>
+      <div className="profile-content">
+        <header className="profile-heading">
+          <h1 id="profile-title">Perfil</h1>
+          <p className="profile-subtitle">Tus datos de cuenta, de salud y los relojes vinculados.</p>
+        </header>
 
-        <article className="hs-card profile-identity">
-          <p className="profile-name">
-            {user.first_name} {user.last_name}
-          </p>
-          <p className="profile-email">{user.email}</p>
-          <button type="button" className="profile-logout" onClick={() => void logout()}>
-            Cerrar sesión
-          </button>
-        </article>
-      </section>
+        <div className="profile-layout">
+          <aside className="profile-aside">
+            <IdentityCard
+              firstName={user.first_name}
+              lastName={user.last_name}
+              email={user.email}
+              createdAt={user.created_at}
+              onLogout={handleLogout}
+            />
+          </aside>
+
+          <div className="profile-main">
+            <section className="hs-card profile-section" aria-labelledby="profile-personal-title">
+              <h2 id="profile-personal-title">Datos personales</h2>
+            </section>
+            <section className="hs-card profile-section" aria-labelledby="profile-health-title">
+              <h2 id="profile-health-title">Datos de salud</h2>
+            </section>
+            <section className="hs-card profile-section" aria-labelledby="profile-watches-title">
+              <h2 id="profile-watches-title">Relojes registrados</h2>
+            </section>
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
