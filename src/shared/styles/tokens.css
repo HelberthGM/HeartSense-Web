@@ -1,0 +1,61 @@
+/* Tokens de ESTILOS.md §3 y §4. Es el único archivo con colores hexadecimales. */
+:root {
+  --hs-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --hs-rose-100: #fbedee;
+  --hs-rose-300: #f6cdd1;
+  --hs-rose-400: #e9c2c2;
+  --hs-rose-500: #e7c0c5;
+  --hs-rose-600: #d9a8a8;
+  --hs-rose-700: #d18494;
+  --hs-rose-800: #b95f72;
+
+  --hs-surface: #ffffff;
+  --hs-bg-default: #f3eff1;
+  --hs-bg-info: #f0eff7;
+
+  --hs-ink-900: #1f1f1f;
+  --hs-ink-500: #7a5060;
+  --hs-ink-300: #cfd0d2;
+  --hs-ink-000: #ffffff;
+
+  --hs-success-ink: #2f7e3a;
+  --hs-success-bg: #e9f7ec;
+  --hs-warning-ink: #b67a15;
+  --hs-warning-bg: #f6f1e7;
+  --hs-error-ink: #b23b3b;
+  --hs-error-bg: #ffeceb;
+  --hs-info-ink: #5b62b8;
+  --hs-info-bg: #e8eef8;
+
+  --hs-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+
+  --hs-color-primary: var(--hs-rose-400);
+  --hs-color-primary-hover: var(--hs-rose-500);
+  --hs-color-primary-active: var(--hs-rose-600);
+  --hs-color-on-primary: var(--hs-ink-900);
+  --hs-color-accent: var(--hs-rose-800);
+  --hs-color-bg: var(--hs-bg-default);
+  --hs-color-surface: var(--hs-surface);
+  --hs-color-surface-tint: var(--hs-rose-100);
+  --hs-color-text: var(--hs-ink-900);
+  --hs-color-text-secondary: var(--hs-ink-500);
+  --hs-color-disabled: var(--hs-ink-300);
+  --hs-color-border: var(--hs-rose-300);
+  --hs-color-chart-bg: var(--hs-bg-info);
+  --hs-color-chart-line: var(--hs-rose-700);
+  --hs-color-chart-peak: var(--hs-rose-800);
+
+  /* ⚠️ PROVISIONAL (ESTILOS.md §4) */
+  --hs-space-1: 4px;
+  --hs-space-2: 8px;
+  --hs-space-3: 12px;
+  --hs-space-4: 16px;
+  --hs-space-5: 20px;
+  --hs-space-6: 24px;
+  --hs-space-8: 32px;
+  --hs-space-12: 48px;
+  --hs-radius-md: 12px;
+  --hs-radius-lg: 16px;
+  --hs-radius-pill: 9999px;
+}

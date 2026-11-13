@@ -1,0 +1,27 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--hs-color-bg);
+  color: var(--hs-color-text);
+  font-family: var(--hs-font-family);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+button {
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hs-color-accent);
+  outline-offset: 2px;
+}
