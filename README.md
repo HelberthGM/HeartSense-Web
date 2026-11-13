@@ -80,15 +80,15 @@ Todas las variables que llegan al navegador se prefijan con `VITE_`, se leen **s
 
 | Variable | Desarrollo (por defecto) | Producción (`.env.production`) | Descripción |
 | --- | --- | --- | --- |
-| `VITE_AUTH_URL` | `/api/auth` (proxy de Vite) | `https://heartsense-authentication.onrender.com` | URL base de MS-Auth |
-| `VITE_CRUD_URL` | `/api/crud` (proxy de Vite) | `https://ppg-monitoring-api-j9dr.onrender.com` | URL base de MS-CRUD |
+| `VITE_AUTH_URL` | `/api/auth` (proxy de Vite) | `https://ms-auth-as.onrender.com` | URL base de MS-Auth |
+| `VITE_CRUD_URL` | `/api/crud` (proxy de Vite) | `https://ms-crud.onrender.com` | URL base de MS-CRUD |
 | `VITE_POLL_INTERVAL_MS` | `15000` | `15000` | Polling de `/history` en la vista "en vivo" (F2); mínimo 5000 |
 | `AUTH_PROXY_TARGET` | Render | — | Destino del proxy `/api/auth` (solo `vite.config.ts`) |
 | `CRUD_PROXY_TARGET` | Render | — | Destino del proxy `/api/crud` (solo `vite.config.ts`) |
 
-**Por qué el proxy:** MS-Auth (`FRONTEND_URL`) y MS-CRUD (`CORS_ORIGINS`) solo aceptan `localhost:3000` (y `8080` en MS-CRUD); el preflight desde `localhost:5173` responde 400. Con el proxy el navegador habla solo con Vite (mismo origen) y Vite reenvía a Render.
+**Por qué el proxy:** con el proxy, el navegador habla solo con Vite (mismo origen) y Vite reenvía a Render. Así, el desarrollo no depende de los orígenes que acepte cada servicio por CORS. El 26-oct-2026 los despliegues `ms-auth-as` y `ms-crud` aceptaban cualquier origen, incluido `localhost:5173`. Los anteriores solo aceptaban `localhost:3000` (y `8080` en MS-CRUD). Esa configuración la controla el equipo del backend y puede cerrarse.
 
-**En producción** el dominio de la web debe estar en `CORS_ORIGINS` (MS-CRUD) y `FRONTEND_URL` (MS-Auth) en Render. Si no se puede, el respaldo del ADR 0001 es un proxy en el hosting y `VITE_AUTH_URL=/api/auth`, `VITE_CRUD_URL=/api/crud`.
+**En producción** el dominio de la web debe estar permitido por CORS en los dos servicios. Hoy lo está porque aceptan cualquier origen; si se restringe, debe agregarse a `CORS_ORIGINS` (MS-CRUD) y `FRONTEND_URL` (MS-Auth) en Render. Si no se puede, el respaldo del ADR 0001 es un proxy en el hosting y `VITE_AUTH_URL=/api/auth`, `VITE_CRUD_URL=/api/crud`.
 
 `.env` y `*.local` están en `.gitignore`: nunca se commitean. `.env.production` sí, porque solo tiene URLs públicas.
 
@@ -106,7 +106,7 @@ Detalle en [`PRUEBAS.md`](PRUEBAS.md).
 | --- | --- |
 | [`SPEC.md`](SPEC.md) | **Reglas de programación del repo (personas e IA). Empieza aquí** |
 | [`API.md`](API.md) | Cliente generado del OpenAPI, proxy, uso y avisos del contrato |
-| [`PETICIONES.md`](PETICIONES.md) | Los endpoints de MS-Auth, MS-CRUD y MS-PPG uno por uno |
+| [`PETICIONES.md`](PETICIONES.md) | Los endpoints de MS-Auth y MS-CRUD uno por uno (sin MS-PPG ni `/ppg_samples`, que la web no usa) |
 | [`IMPORTS.md`](IMPORTS.md) | Reglas de imports y de ubicación del código |
 | [`ESTILOS.md`](ESTILOS.md) | Tokens de diseño obligatorios |
 | [`PRUEBAS.md`](PRUEBAS.md) | Tests, prueba de humo y CI |
@@ -128,13 +128,24 @@ Detalle en [`PRUEBAS.md`](PRUEBAS.md).
 ├── public/                   # Estáticos servidos en la raíz (favicon, icons.svg)
 └── src/
     ├── main.tsx              # Bootstrap de React (StrictMode + createRoot)
-    ├── App.tsx               # Plantilla de Vite (se reemplaza por app/ en la F1)
+    ├── app/
+    │   ├── App.tsx           # Composición: AuthProvider + RouterProvider
+    │   └── router.tsx        # Rutas (hoy /login; / redirige allí)
+    ├── features/
+    │   └── auth/             # Login y registro
+    │       ├── index.ts      # authRoutes
+    │       ├── pages/LoginPage.tsx
+    │       ├── components/   # LoginForm, RegisterForm, BrandPanel, FormField
+    │       ├── schemas.ts    # Validación Zod (login y registro)
+    │       └── use-locations.ts  # País → región → ciudad desde MS-CRUD
     ├── shared/
     │   ├── config/env.ts     # Variables VITE_* validadas
-    │   ├── auth/token-store.ts  # Access en memoria, refresh en sessionStorage
-    │   └── api/
-    │       ├── clients.ts    # authApi y crudApi (openapi-fetch) + Bearer
-    │       └── generated/    # GENERADO por npm run api:generate — no editar
+    │   ├── auth/             # token-store, auth-service, AuthProvider, useAuth
+    │   ├── api/
+    │   │   ├── clients.ts    # authApi y crudApi (openapi-fetch) + Bearer
+    │   │   ├── errors.ts     # Errores de la API a mensajes en español
+    │   │   └── generated/    # GENERADO por npm run api:generate — no editar
+    │   └── styles/           # tokens.css, base.css, components.css
     ├── test/                 # setup.ts, msw/, fixtures/ (solo para tests)
     └── assets/               # Imágenes y assets importados por JS
 ```
@@ -144,7 +155,7 @@ El árbol completo hacia el que crece (`app/`, `features/`, `shared/domain`, `sh
 ## Convenciones y notas para devs
 
 - **TypeScript:** componentes en `.tsx` y el resto en `.ts`. Exports e imports según [`IMPORTS.md`](IMPORTS.md) (alias `@/`, `export default` solo en `pages/`, `import type` para tipos).
-- **Routing:** `react-router-dom` v7 (API declarativa/moderna). Si no se usan rutas todavía, el import ya está disponible en dependencias.
+- **Routing:** `react-router-dom` v7 con `createBrowserRouter` en `src/app/router.tsx`. Hoy la única ruta es `/login`; `/` y cualquier ruta desconocida redirigen allí.
 - **Antes de commitear:** `npm run lint`, `npm run check:imports`, `npm run typecheck` y `npm test`. Lint: reglas activas `react/rules-of-hooks` (error) y `react/only-export-components` (warn); ver `.oxlintrc.json`.
 - **Build check:** `npm run build` (incluye la verificación de tipos) debe pasar antes de un PR.
 - **Assets:** importar desde `src/assets/` (Vite resuelve y versiona el hash); los estáticos van en `public/`.

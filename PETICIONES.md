@@ -1,4 +1,4 @@
-# Peticiones a MS-Auth, MS-CRUD y MS-PPG
+# Peticiones a MS-Auth y MS-CRUD
 
 ## 1. Cómo acceder
 
@@ -6,16 +6,22 @@
 
 | Servicio | Base URL | Variable en la web | ¿La web lo usa? |
 |---|---|---|---|
-| MS-Auth | `https://heartsense-authentication.onrender.com` | `VITE_AUTH_URL` | Sí: cuenta y sesión |
-| MS-CRUD | `https://ppg-monitoring-api-j9dr.onrender.com` | `VITE_CRUD_URL` | Sí: historial, catálogos, perfil |
-| MS-PPG | `https://heartsense-backend.onrender.com` | — | **No**: solo la app Flutter sube señal |
+| MS-Auth | `https://ms-auth-as.onrender.com` | `VITE_AUTH_URL` | Sí: cuenta y sesión |
+| MS-CRUD | `https://ms-crud.onrender.com` | `VITE_CRUD_URL` | Sí: historial, catálogos, perfil |
+
+**Fuera de este documento** (la web no los usa):
+
+- **MS-PPG** (`https://ms-ppg.onrender.com`): análisis de la señal. Solo lo llama la app Flutter.
+- **Rutas `/ppg_samples/*` de MS-CRUD**: escritura y lectura de muestras sueltas, que hace MS-PPG. La web lee las muestras de una sesión con `GET /history/?include_samples=true`, y `scripts/pull-openapi.mjs` las excluye del cliente generado.
+
+Despliegue vigente desde el 26-oct-2026. Los anteriores (`heartsense-authentication`, `ppg-monitoring-api-j9dr`, `heartsense-backend`) seguían respondiendo ese día, pero la web ya no los usa.
 
 Cada servicio publica su documentación interactiva en `<base>/docs` (Swagger; permite probar las peticiones con el botón *Authorize*) y la especificación en `<base>/openapi.json`.
 
 ### 1.2 Autenticación
 
 1. `POST /auth/login` (MS-Auth) con `email` y `password` devuelve un `access_token` (60 min por defecto) y un `refresh_token` (30 días por defecto).
-2. Las rutas protegidas de los tres servicios se llaman con el mismo `Authorization: Bearer <access_token>`.
+2. Las rutas protegidas de MS-Auth y MS-CRUD se llaman con el mismo `Authorization: Bearer <access_token>`.
 3. Cada token lleva un campo `type` (`access` o `refresh`). Las rutas protegidas solo aceptan el `access`; el `refresh` solo sirve en `POST /auth/refresh`.
 4. Ante un `401`, la web llama una vez a `POST /auth/refresh` con el `refresh_token`, guarda el nuevo access y reintenta. Si vuelve a fallar, cierra la sesión.
 5. En la web el access va **en memoria** y el refresh en `sessionStorage`. Nunca `localStorage`.
@@ -47,14 +53,14 @@ Un campo que no existe en el modelo se **ignora en silencio**. Fuente: `MS-CRUD/
 
 ### 1.5 CORS (navegador)
 
-| Servicio | Variable de orígenes | Acepta hoy | Rechaza |
-|---|---|---|---|
-| MS-Auth | `FRONTEND_URL` (lista separada por comas) | `http://localhost:3000` | `http://localhost:5173` |
-| MS-CRUD | `CORS_ORIGINS` (o, si no existe, `FRONTEND_URL` + `localhost:3000` + `localhost:8080`) | `http://localhost:3000`, `http://localhost:8080` | `http://localhost:5173` |
+| Servicio | Variable de orígenes (según el código) | Acepta hoy (26-oct-2026) |
+|---|---|---|
+| MS-Auth | `FRONTEND_URL` (lista separada por comas) | Cualquier origen (lo refleja en `Access-Control-Allow-Origin`, con `allow-credentials: true`) |
+| MS-CRUD | `CORS_ORIGINS` (o, si no existe, `FRONTEND_URL` + `localhost:3000` + `localhost:8080`) | Cualquier origen (igual que MS-Auth) |
 
-- El puerto por defecto de Vite (5173) no está permitido. Verificado el 21-oct-2026: el preflight desde `localhost:5173` responde **400** en los dos servicios y desde `localhost:3000` responde **200**.
-- **En desarrollo la web usa el proxy de Vite** (`vite.config.ts`): `/api/auth/*` va a MS-Auth y `/api/crud/*` a MS-CRUD. Por eso, en desarrollo, `VITE_AUTH_URL=/api/auth` y `VITE_CRUD_URL=/api/crud`, y una URL como `${VITE_AUTH_URL}/auth/login` queda en `/api/auth/auth/login`. Detalle en [`API.md`](API.md) §3.
-- Para producción hay que añadir el dominio de la web a `FRONTEND_URL` (MS-Auth) y a `CORS_ORIGINS` (MS-CRUD) en Render.
+- Verificado el 26-oct-2026 con un preflight a `ms-auth-as` y `ms-crud`. Desde `localhost:5173`, `localhost:3000` y un dominio cualquiera, los dos responden **200** y devuelven el mismo origen. Los despliegues anteriores (21-oct-2026) solo aceptaban `localhost:3000` (y `8080` en MS-CRUD).
+- **En desarrollo la web sigue usando el proxy de Vite** (`vite.config.ts`): `/api/auth/*` va a MS-Auth y `/api/crud/*` a MS-CRUD. Así no depende de esta configuración, que controla el equipo del backend y puede cerrarse. En desarrollo, `VITE_AUTH_URL=/api/auth` y `VITE_CRUD_URL=/api/crud`, y una URL como `${VITE_AUTH_URL}/auth/login` queda en `/api/auth/auth/login`. Detalle en [`API.md`](API.md) §3.
+- En producción, hoy el dominio de la web se acepta sin configurar nada. Si se restringe el CORS, hay que añadirlo a `FRONTEND_URL` (MS-Auth) y a `CORS_ORIGINS` (MS-CRUD) en Render.
 
 ### 1.6 Errores
 
@@ -105,6 +111,8 @@ Son cuentas y datos de salud reales. Prueba el login con tu propia cuenta y haz 
 | MS-CRUD | `GET` | `/compute_statuses/` | pública | No |
 | MS-CRUD | `PUT` | `/compute_statuses/{id_compute_status}` | Bearer | No |
 | MS-CRUD | `DELETE` | `/compute_statuses/{id_status}` | Bearer | No |
+| MS-CRUD | `POST` | `/clinical_validation/batch_upload` | Bearer | No |
+| MS-CRUD | `GET` | `/clinical_validation/records` | Bearer | No |
 | MS-CRUD | `POST` | `/countries/` | Bearer | No |
 | MS-CRUD | `GET` | `/countries/` | pública | **Sí** · `auth` (registro, cascada de ubicación) |
 | MS-CRUD | `GET` | `/countries/{country_id}` | pública | No |
@@ -139,12 +147,6 @@ Son cuentas y datos de salud reales. Prueba el login con tu propia cuenta y haz 
 | MS-CRUD | `DELETE` | `/monitoring_sessions/{id_session}` | Bearer | **Sí** · `history` (borrado, con confirmación) |
 | MS-CRUD | `GET` | `/monitoring_sessions/user/{id_user}` | Bearer | No |
 | MS-CRUD | `POST` | `/monitoring_sessions/batch` | Bearer | No |
-| MS-CRUD | `POST` | `/ppg_samples/` | Bearer | No |
-| MS-CRUD | `GET` | `/ppg_samples/` | Bearer | No |
-| MS-CRUD | `GET` | `/ppg_samples/session/{id_session}` | Bearer | Opcional · señal de una sesión aparte |
-| MS-CRUD | `DELETE` | `/ppg_samples/{id_sample}` | Bearer | No |
-| MS-CRUD | `PUT` | `/ppg_samples/{id_sample}` | Bearer | No |
-| MS-CRUD | `POST` | `/ppg_samples/bulk` | Bearer | No |
 | MS-CRUD | `POST` | `/severity-levels/` | Bearer | No |
 | MS-CRUD | `GET` | `/severity-levels/` | pública | **Sí** · catálogos (severidad de alertas) |
 | MS-CRUD | `GET` | `/severity-levels/{id_severity_level}` | pública | No |
@@ -161,15 +163,11 @@ Son cuentas y datos de salud reales. Prueba el login con tu propia cuenta y haz 
 | MS-CRUD | `GET` | `/wearable-models/{model_id}` | pública | No |
 | MS-CRUD | `PUT` | `/wearable-models/{model_id}` | Bearer | No |
 | MS-CRUD | `DELETE` | `/wearable-models/{model_id}` | Bearer | No |
-| MS-PPG | `POST` | `/ppg/validate` | Bearer | No |
-| MS-PPG | `POST` | `/ppg/upload` | Bearer | No |
-| MS-PPG | `GET` | `/ppg/results/{id}` | Bearer | No |
-| MS-PPG | `GET` | `/` | pública | No |
 
 ## MS-Auth
 
-- **Base URL:** `https://heartsense-authentication.onrender.com` · variable `VITE_AUTH_URL`
-- **Swagger:** https://heartsense-authentication.onrender.com/docs · **OpenAPI:** https://heartsense-authentication.onrender.com/openapi.json (título «MS Auth», versión 1.0.0)
+- **Base URL:** `https://ms-auth-as.onrender.com` · variable `VITE_AUTH_URL`
+- **Swagger:** https://ms-auth-as.onrender.com/docs · **OpenAPI:** https://ms-auth-as.onrender.com/openapi.json (título «MS Auth», versión 1.0.0)
 
 ### MS-Auth · Auth
 
@@ -177,7 +175,7 @@ Son cuentas y datos de salud reales. Prueba el login con tu propia cuenta y haz 
 
 _Register User_
 
-- **URL:** `https://heartsense-authentication.onrender.com/auth/register` (en la web: `${VITE_AUTH_URL}/auth/register`)
+- **URL:** `https://ms-auth-as.onrender.com/auth/register` (en la web: `${VITE_AUTH_URL}/auth/register`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · `auth` (registro)
 
@@ -236,7 +234,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://heartsense-authentication.onrender.com/auth/register" \
+curl -X POST "https://ms-auth-as.onrender.com/auth/register" \
   -H "Content-Type: application/json" \
   -d '{"id_city": 1, "weight_kg": 0.0, "height_cm": 0.0, "email": "usuario@ejemplo.com", "password": "********", "first_name": "string", "last_name": "string", "birth_date": "2000-01-31"}'
 ```
@@ -247,7 +245,7 @@ curl -X POST "https://heartsense-authentication.onrender.com/auth/register" \
 
 _Login_
 
-- **URL:** `https://heartsense-authentication.onrender.com/auth/login` (en la web: `${VITE_AUTH_URL}/auth/login`)
+- **URL:** `https://ms-auth-as.onrender.com/auth/login` (en la web: `${VITE_AUTH_URL}/auth/login`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · `auth` (login)
 
@@ -290,7 +288,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://heartsense-authentication.onrender.com/auth/login" \
+curl -X POST "https://ms-auth-as.onrender.com/auth/login" \
   -H "Content-Type: application/json" \
   -d '{"email": "usuario@ejemplo.com", "password": "********"}'
 ```
@@ -301,7 +299,7 @@ curl -X POST "https://heartsense-authentication.onrender.com/auth/login" \
 
 _Refresh Access Token_
 
-- **URL:** `https://heartsense-authentication.onrender.com/auth/refresh` (en la web: `${VITE_AUTH_URL}/auth/refresh`)
+- **URL:** `https://ms-auth-as.onrender.com/auth/refresh` (en la web: `${VITE_AUTH_URL}/auth/refresh`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · `shared/api` (renovar el access ante un 401)
 
@@ -341,7 +339,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://heartsense-authentication.onrender.com/auth/refresh" \
+curl -X POST "https://ms-auth-as.onrender.com/auth/refresh" \
   -H "Content-Type: application/json" \
   -d '{"refresh_token": "<jwt-refresh>"}'
 ```
@@ -352,7 +350,7 @@ curl -X POST "https://heartsense-authentication.onrender.com/auth/refresh" \
 
 _Get Me_
 
-- **URL:** `https://heartsense-authentication.onrender.com/auth/me` (en la web: `${VITE_AUTH_URL}/auth/me`)
+- **URL:** `https://ms-auth-as.onrender.com/auth/me` (en la web: `${VITE_AUTH_URL}/auth/me`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** **Sí** · `shared/auth`, `profile`
 
@@ -387,7 +385,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://heartsense-authentication.onrender.com/auth/me" \
+curl -X GET "https://ms-auth-as.onrender.com/auth/me" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -397,7 +395,7 @@ curl -X GET "https://heartsense-authentication.onrender.com/auth/me" \
 
 _Verify Token_
 
-- **URL:** `https://heartsense-authentication.onrender.com/auth/verify` (en la web: `${VITE_AUTH_URL}/auth/verify`)
+- **URL:** `https://ms-auth-as.onrender.com/auth/verify` (en la web: `${VITE_AUTH_URL}/auth/verify`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -425,7 +423,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://heartsense-authentication.onrender.com/auth/verify" \
+curl -X GET "https://ms-auth-as.onrender.com/auth/verify" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -437,7 +435,7 @@ curl -X GET "https://heartsense-authentication.onrender.com/auth/verify" \
 
 _Health Check_
 
-- **URL:** `https://heartsense-authentication.onrender.com/` (en la web: `${VITE_AUTH_URL}/`)
+- **URL:** `https://ms-auth-as.onrender.com/` (en la web: `${VITE_AUTH_URL}/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · ping de *cold start* (`WakeUpBanner`)
 
@@ -460,15 +458,15 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://heartsense-authentication.onrender.com/"
+curl -X GET "https://ms-auth-as.onrender.com/"
 ```
 
 ---
 
 ## MS-CRUD
 
-- **Base URL:** `https://ppg-monitoring-api-j9dr.onrender.com` · variable `VITE_CRUD_URL`
-- **Swagger:** https://ppg-monitoring-api-j9dr.onrender.com/docs · **OpenAPI:** https://ppg-monitoring-api-j9dr.onrender.com/openapi.json (título «Ppg-monitoring-api», versión 0.1.0)
+- **Base URL:** `https://ms-crud.onrender.com` · variable `VITE_CRUD_URL`
+- **Swagger:** https://ms-crud.onrender.com/docs · **OpenAPI:** https://ms-crud.onrender.com/openapi.json (título «Ppg-monitoring-api», versión 0.1.0)
 
 ### MS-CRUD · General
 
@@ -476,7 +474,7 @@ curl -X GET "https://heartsense-authentication.onrender.com/"
 
 _Health Check_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/` (en la web: `${VITE_CRUD_URL}/`)
+- **URL:** `https://ms-crud.onrender.com/` (en la web: `${VITE_CRUD_URL}/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · ping de *cold start* (`WakeUpBanner`)
 
@@ -499,7 +497,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/"
+curl -X GET "https://ms-crud.onrender.com/"
 ```
 
 ---
@@ -510,7 +508,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/"
 
 _Create Alert_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/alerts/` (en la web: `${VITE_CRUD_URL}/alerts/`)
+- **URL:** `https://ms-crud.onrender.com/alerts/` (en la web: `${VITE_CRUD_URL}/alerts/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -556,7 +554,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/alerts/" \
+curl -X POST "https://ms-crud.onrender.com/alerts/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_session": 1, "id_severity_level": 1, "description": "string"}'
@@ -568,7 +566,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/alerts/" \
 
 _Get Alerts_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/alerts/` (en la web: `${VITE_CRUD_URL}/alerts/`)
+- **URL:** `https://ms-crud.onrender.com/alerts/` (en la web: `${VITE_CRUD_URL}/alerts/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -611,7 +609,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/alerts/" \
+curl -X GET "https://ms-crud.onrender.com/alerts/" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -621,7 +619,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/alerts/" \
 
 _Get Alerts By Session_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/alerts/session/{id_session}` (en la web: `${VITE_CRUD_URL}/alerts/session/{id_session}`)
+- **URL:** `https://ms-crud.onrender.com/alerts/session/{id_session}` (en la web: `${VITE_CRUD_URL}/alerts/session/{id_session}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -665,7 +663,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/alerts/session/{id_session}" \
+curl -X GET "https://ms-crud.onrender.com/alerts/session/{id_session}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -675,7 +673,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/alerts/session/{id_ses
 
 _Get Alert_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}` (en la web: `${VITE_CRUD_URL}/alerts/{id_alert}`)
+- **URL:** `https://ms-crud.onrender.com/alerts/{id_alert}` (en la web: `${VITE_CRUD_URL}/alerts/{id_alert}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -712,7 +710,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}" \
+curl -X GET "https://ms-crud.onrender.com/alerts/{id_alert}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -722,7 +720,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}" \
 
 _Update Alert_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}` (en la web: `${VITE_CRUD_URL}/alerts/{id_alert}`)
+- **URL:** `https://ms-crud.onrender.com/alerts/{id_alert}` (en la web: `${VITE_CRUD_URL}/alerts/{id_alert}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -774,7 +772,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}" \
+curl -X PUT "https://ms-crud.onrender.com/alerts/{id_alert}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_session": 1, "id_severity_level": 1, "description": "string"}'
@@ -786,7 +784,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}" \
 
 _Delete Alert_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}` (en la web: `${VITE_CRUD_URL}/alerts/{id_alert}`)
+- **URL:** `https://ms-crud.onrender.com/alerts/{id_alert}` (en la web: `${VITE_CRUD_URL}/alerts/{id_alert}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -818,7 +816,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}" \
+curl -X DELETE "https://ms-crud.onrender.com/alerts/{id_alert}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -830,7 +828,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/alerts/{id_alert}" 
 
 _Create User_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/App_users/` (en la web: `${VITE_CRUD_URL}/App_users/`)
+- **URL:** `https://ms-crud.onrender.com/App_users/` (en la web: `${VITE_CRUD_URL}/App_users/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 - **Nota:** Siempre responde **405** `{"detail": "User registration is handled by MS AUTH"}`. El registro se hace con `POST /auth/register` de MS-Auth. Los parámetros `_args` y `_kwargs` que muestra Swagger son un artefacto de la firma de la función: no se envían.
@@ -863,7 +861,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/App_users/"
+curl -X POST "https://ms-crud.onrender.com/App_users/"
 ```
 
 ---
@@ -872,7 +870,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/App_users/"
 
 _Get Users_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/App_users/` (en la web: `${VITE_CRUD_URL}/App_users/`)
+- **URL:** `https://ms-crud.onrender.com/App_users/` (en la web: `${VITE_CRUD_URL}/App_users/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -917,7 +915,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/App_users/" \
+curl -X GET "https://ms-crud.onrender.com/App_users/" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -927,7 +925,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/App_users/" \
 
 _Get User_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}` (en la web: `${VITE_CRUD_URL}/App_users/{id_user}`)
+- **URL:** `https://ms-crud.onrender.com/App_users/{id_user}` (en la web: `${VITE_CRUD_URL}/App_users/{id_user}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -966,7 +964,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}" \
+curl -X GET "https://ms-crud.onrender.com/App_users/{id_user}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -976,7 +974,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}" \
 
 _Update User_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}` (en la web: `${VITE_CRUD_URL}/App_users/{id_user}`)
+- **URL:** `https://ms-crud.onrender.com/App_users/{id_user}` (en la web: `${VITE_CRUD_URL}/App_users/{id_user}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1034,7 +1032,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}" \
+curl -X PUT "https://ms-crud.onrender.com/App_users/{id_user}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_city": 1, "email": "usuario@ejemplo.com", "first_name": "string", "last_name": "string", "birth_date": "2000-01-31"}'
@@ -1046,7 +1044,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}" \
 
 _Delete User_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}` (en la web: `${VITE_CRUD_URL}/App_users/{id_user}`)
+- **URL:** `https://ms-crud.onrender.com/App_users/{id_user}` (en la web: `${VITE_CRUD_URL}/App_users/{id_user}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1078,7 +1076,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}" \
+curl -X DELETE "https://ms-crud.onrender.com/App_users/{id_user}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -1090,7 +1088,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/App_users/{id_user}
 
 _Create City_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/cities/` (en la web: `${VITE_CRUD_URL}/cities/`)
+- **URL:** `https://ms-crud.onrender.com/cities/` (en la web: `${VITE_CRUD_URL}/cities/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1131,7 +1129,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/cities/" \
+curl -X POST "https://ms-crud.onrender.com/cities/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "id_region": 1}'
@@ -1143,7 +1141,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/cities/" \
 
 _Get Cities_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/cities/` (en la web: `${VITE_CRUD_URL}/cities/`)
+- **URL:** `https://ms-crud.onrender.com/cities/` (en la web: `${VITE_CRUD_URL}/cities/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · `auth` (registro, filtrar por región)
 
@@ -1182,7 +1180,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/cities/?query=id_region:1"
+curl -X GET "https://ms-crud.onrender.com/cities/?query=id_region:1"
 ```
 
 ---
@@ -1191,7 +1189,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/cities/?query=id_regio
 
 _Get City_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}` (en la web: `${VITE_CRUD_URL}/cities/{city_id}`)
+- **URL:** `https://ms-crud.onrender.com/cities/{city_id}` (en la web: `${VITE_CRUD_URL}/cities/{city_id}`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 
@@ -1224,7 +1222,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}"
+curl -X GET "https://ms-crud.onrender.com/cities/{city_id}"
 ```
 
 ---
@@ -1233,7 +1231,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}"
 
 _Update City_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}` (en la web: `${VITE_CRUD_URL}/cities/{city_id}`)
+- **URL:** `https://ms-crud.onrender.com/cities/{city_id}` (en la web: `${VITE_CRUD_URL}/cities/{city_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1280,7 +1278,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}" \
+curl -X PUT "https://ms-crud.onrender.com/cities/{city_id}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "id_region": 1}'
@@ -1292,7 +1290,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}" \
 
 _Delete City_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}` (en la web: `${VITE_CRUD_URL}/cities/{city_id}`)
+- **URL:** `https://ms-crud.onrender.com/cities/{city_id}` (en la web: `${VITE_CRUD_URL}/cities/{city_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1318,7 +1316,57 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}" \
+curl -X DELETE "https://ms-crud.onrender.com/cities/{city_id}" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+---
+
+### MS-CRUD · ClinicalValidation
+
+Endpoints nuevos del despliegue `ms-crud` (aparecen en su OpenAPI el 26-oct-2026). Sirven para sincronizar las mediciones de un estudio clínico, asociadas al evaluador del token. La web no los usa.
+
+#### `POST /clinical_validation/batch_upload`
+
+_Batch Upload Clinical Records_ · Sincronización masiva y transaccional de mediciones clínicas del estudio. Asocia todas las mediciones al `evaluator_user_id` obtenido del JWT.
+
+- **URL:** `https://ms-crud.onrender.com/clinical_validation/batch_upload` (en la web: `${VITE_CRUD_URL}/clinical_validation/batch_upload`)
+- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
+- **Uso en la web:** No. Es una escritura en producción.
+
+**Body** (`ClinicalBatchSyncRequest`). La spec no define el formato de cada registro (`object` libre).
+
+```json
+{ "records": [ {} ] }
+```
+
+**Respuesta 200** (`ClinicalBatchSyncResponse`)
+
+```json
+{ "status": "string", "synced_count": 0, "synced_ids": ["string"], "evaluator_user_id": 1 }
+```
+
+#### `GET /clinical_validation/records`
+
+_List Clinical Records_ · Lista las mediciones clínicas sincronizadas para el evaluador autenticado.
+
+- **URL:** `https://ms-crud.onrender.com/clinical_validation/records` (en la web: `${VITE_CRUD_URL}/clinical_validation/records`)
+- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
+- **Uso en la web:** No
+
+**Parámetros**
+
+| Nombre | En | Tipo | Obligatorio | Por defecto | Descripción |
+|---|---|---|---|---|---|
+| `cohort` | query | string \| null | no | — | Filtrar por `AF` o `CONTROL` |
+| `patient_code` | query | string \| null | no | — | Filtrar por código de paciente |
+| `limit` | query | integer | no | `100` | (≥ 1, ≤ 500) |
+| `offset` | query | integer | no | `0` | (≥ 0) |
+
+**Respuesta 200:** la spec no define el esquema.
+
+```bash
+curl -X GET "https://ms-crud.onrender.com/clinical_validation/records?limit=10" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -1330,7 +1378,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/cities/{city_id}" \
 
 _Create Status_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/` (en la web: `${VITE_CRUD_URL}/compute_statuses/`)
+- **URL:** `https://ms-crud.onrender.com/compute_statuses/` (en la web: `${VITE_CRUD_URL}/compute_statuses/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1371,7 +1419,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/" \
+curl -X POST "https://ms-crud.onrender.com/compute_statuses/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "description": "string"}'
@@ -1383,7 +1431,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/" \
 
 _Get Statuses_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/` (en la web: `${VITE_CRUD_URL}/compute_statuses/`)
+- **URL:** `https://ms-crud.onrender.com/compute_statuses/` (en la web: `${VITE_CRUD_URL}/compute_statuses/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 
@@ -1422,7 +1470,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/"
+curl -X GET "https://ms-crud.onrender.com/compute_statuses/"
 ```
 
 ---
@@ -1431,7 +1479,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/"
 
 _Update Status_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/{id_compute_status}` (en la web: `${VITE_CRUD_URL}/compute_statuses/{id_compute_status}`)
+- **URL:** `https://ms-crud.onrender.com/compute_statuses/{id_compute_status}` (en la web: `${VITE_CRUD_URL}/compute_statuses/{id_compute_status}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1478,7 +1526,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/{id_compute_status}" \
+curl -X PUT "https://ms-crud.onrender.com/compute_statuses/{id_compute_status}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "description": "string"}'
@@ -1490,7 +1538,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/{id_c
 
 _Delete Status_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/{id_status}` (en la web: `${VITE_CRUD_URL}/compute_statuses/{id_status}`)
+- **URL:** `https://ms-crud.onrender.com/compute_statuses/{id_status}` (en la web: `${VITE_CRUD_URL}/compute_statuses/{id_status}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1522,7 +1570,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/{id_status}" \
+curl -X DELETE "https://ms-crud.onrender.com/compute_statuses/{id_status}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -1534,7 +1582,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/compute_statuses/{i
 
 _Create Country_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/countries/` (en la web: `${VITE_CRUD_URL}/countries/`)
+- **URL:** `https://ms-crud.onrender.com/countries/` (en la web: `${VITE_CRUD_URL}/countries/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1572,7 +1620,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/countries/" \
+curl -X POST "https://ms-crud.onrender.com/countries/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string"}'
@@ -1584,7 +1632,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/countries/" \
 
 _Get Countries_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/countries/` (en la web: `${VITE_CRUD_URL}/countries/`)
+- **URL:** `https://ms-crud.onrender.com/countries/` (en la web: `${VITE_CRUD_URL}/countries/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · `auth` (registro, cascada de ubicación)
 
@@ -1622,7 +1670,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/countries/"
+curl -X GET "https://ms-crud.onrender.com/countries/"
 ```
 
 ---
@@ -1631,7 +1679,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/countries/"
 
 _Get Country_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}` (en la web: `${VITE_CRUD_URL}/countries/{country_id}`)
+- **URL:** `https://ms-crud.onrender.com/countries/{country_id}` (en la web: `${VITE_CRUD_URL}/countries/{country_id}`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 
@@ -1663,7 +1711,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}"
+curl -X GET "https://ms-crud.onrender.com/countries/{country_id}"
 ```
 
 ---
@@ -1672,7 +1720,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}
 
 _Update Country_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}` (en la web: `${VITE_CRUD_URL}/countries/{country_id}`)
+- **URL:** `https://ms-crud.onrender.com/countries/{country_id}` (en la web: `${VITE_CRUD_URL}/countries/{country_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1716,7 +1764,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}" \
+curl -X PUT "https://ms-crud.onrender.com/countries/{country_id}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string"}'
@@ -1728,7 +1776,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}
 
 _Delete Country_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}` (en la web: `${VITE_CRUD_URL}/countries/{country_id}`)
+- **URL:** `https://ms-crud.onrender.com/countries/{country_id}` (en la web: `${VITE_CRUD_URL}/countries/{country_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1754,7 +1802,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_id}" \
+curl -X DELETE "https://ms-crud.onrender.com/countries/{country_id}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -1766,7 +1814,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/countries/{country_
 
 _Create Region_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/regions/` (en la web: `${VITE_CRUD_URL}/regions/`)
+- **URL:** `https://ms-crud.onrender.com/regions/` (en la web: `${VITE_CRUD_URL}/regions/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1807,7 +1855,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/regions/" \
+curl -X POST "https://ms-crud.onrender.com/regions/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "id_country": 1}'
@@ -1819,7 +1867,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/regions/" \
 
 _Get Regions_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/regions/` (en la web: `${VITE_CRUD_URL}/regions/`)
+- **URL:** `https://ms-crud.onrender.com/regions/` (en la web: `${VITE_CRUD_URL}/regions/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · `auth` (registro, filtrar por país)
 
@@ -1858,7 +1906,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/regions/?query=id_country:1"
+curl -X GET "https://ms-crud.onrender.com/regions/?query=id_country:1"
 ```
 
 ---
@@ -1867,7 +1915,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/regions/?query=id_coun
 
 _Get Region_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}` (en la web: `${VITE_CRUD_URL}/regions/{region_id}`)
+- **URL:** `https://ms-crud.onrender.com/regions/{region_id}` (en la web: `${VITE_CRUD_URL}/regions/{region_id}`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 
@@ -1900,7 +1948,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}"
+curl -X GET "https://ms-crud.onrender.com/regions/{region_id}"
 ```
 
 ---
@@ -1909,7 +1957,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}"
 
 _Update Region_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}` (en la web: `${VITE_CRUD_URL}/regions/{region_id}`)
+- **URL:** `https://ms-crud.onrender.com/regions/{region_id}` (en la web: `${VITE_CRUD_URL}/regions/{region_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1956,7 +2004,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}" \
+curl -X PUT "https://ms-crud.onrender.com/regions/{region_id}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "id_country": 1}'
@@ -1968,7 +2016,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}" \
 
 _Delete Region_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}` (en la web: `${VITE_CRUD_URL}/regions/{region_id}`)
+- **URL:** `https://ms-crud.onrender.com/regions/{region_id}` (en la web: `${VITE_CRUD_URL}/regions/{region_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -1994,7 +2042,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}" \
+curl -X DELETE "https://ms-crud.onrender.com/regions/{region_id}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2006,7 +2054,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/regions/{region_id}
 
 _Create Health Record_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/health-records/` (en la web: `${VITE_CRUD_URL}/health-records/`)
+- **URL:** `https://ms-crud.onrender.com/health-records/` (en la web: `${VITE_CRUD_URL}/health-records/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2049,7 +2097,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/health-records/" \
+curl -X POST "https://ms-crud.onrender.com/health-records/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"weight_kg": 0.0, "height_cm": 0.0}'
@@ -2061,7 +2109,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/health-records/" \
 
 _Get Records_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/health-records/` (en la web: `${VITE_CRUD_URL}/health-records/`)
+- **URL:** `https://ms-crud.onrender.com/health-records/` (en la web: `${VITE_CRUD_URL}/health-records/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** **Sí** · `profile` (peso y talla)
 
@@ -2103,7 +2151,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/health-records/" \
+curl -X GET "https://ms-crud.onrender.com/health-records/" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2113,7 +2161,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/health-records/" \
 
 _Get Record_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_record}` (en la web: `${VITE_CRUD_URL}/health-records/{id_record}`)
+- **URL:** `https://ms-crud.onrender.com/health-records/{id_record}` (en la web: `${VITE_CRUD_URL}/health-records/{id_record}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2149,7 +2197,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_record}" \
+curl -X GET "https://ms-crud.onrender.com/health-records/{id_record}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2159,7 +2207,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_rec
 
 _Update Record_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_record}` (en la web: `${VITE_CRUD_URL}/health-records/{id_record}`)
+- **URL:** `https://ms-crud.onrender.com/health-records/{id_record}` (en la web: `${VITE_CRUD_URL}/health-records/{id_record}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2208,7 +2256,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_record}" \
+curl -X PUT "https://ms-crud.onrender.com/health-records/{id_record}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"weight_kg": 0.0, "height_cm": 0.0}'
@@ -2220,7 +2268,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_rec
 
 _Delete Record_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_record}` (en la web: `${VITE_CRUD_URL}/health-records/{id_record}`)
+- **URL:** `https://ms-crud.onrender.com/health-records/{id_record}` (en la web: `${VITE_CRUD_URL}/health-records/{id_record}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2252,7 +2300,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_record}" \
+curl -X DELETE "https://ms-crud.onrender.com/health-records/{id_record}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2264,10 +2312,10 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/health-records/{id_
 
 _Get History_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/history/` (en la web: `${VITE_CRUD_URL}/history/`)
+- **URL:** `https://ms-crud.onrender.com/history/` (en la web: `${VITE_CRUD_URL}/history/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** **Sí** · `history`, `live` (polling), `reports`
-- **Nota:** `limit` va de 1 a 500 (por defecto 100). Con `include_samples=false` (por defecto) el campo `samples` llega vacío; pide `true` solo en el detalle o el reporte, porque cada sesión trae 250 muestras. En el polling usa `limit=10` sin muestras.
+- **Nota:** `limit` va de 1 a 500 (por defecto 100). `include_samples` es `true` por defecto y cada sesión trae 250 muestras: envía siempre `include_samples=false` (el campo `samples` llega vacío) y pide `true` solo en el detalle o el reporte. En el polling usa `limit=10` sin muestras.
 
 **Parámetros**
 
@@ -2275,7 +2323,7 @@ _Get History_
 |---|---|---|---|---|---|
 | `limit` | query | integer | no | `100` | (≥ 1, ≤ 500) |
 | `offset` | query | integer | no | `0` | (≥ 0) |
-| `include_samples` | query | boolean | no | `false` | Whether to include raw PPG samples in the response |
+| `include_samples` | query | boolean | no | `true` | Whether to include raw PPG samples in the response |
 
 **Headers**
 
@@ -2332,7 +2380,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/history/?limit=10&offset=0&include_samples=false" \
+curl -X GET "https://ms-crud.onrender.com/history/?limit=10&offset=0&include_samples=false" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2344,7 +2392,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/history/?limit=10&offs
 
 _Create Measurement_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/Measurements/` (en la web: `${VITE_CRUD_URL}/Measurements/`)
+- **URL:** `https://ms-crud.onrender.com/Measurements/` (en la web: `${VITE_CRUD_URL}/Measurements/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2392,7 +2440,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/" \
+curl -X POST "https://ms-crud.onrender.com/Measurements/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_metric_type": 1, "id_session": 1, "value": 0.0, "error_message": "string"}'
@@ -2404,7 +2452,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/" \
 
 _Get Measurements_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/Measurements/` (en la web: `${VITE_CRUD_URL}/Measurements/`)
+- **URL:** `https://ms-crud.onrender.com/Measurements/` (en la web: `${VITE_CRUD_URL}/Measurements/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** **Sí** · `trends`
 
@@ -2447,7 +2495,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/?query=recorded_at__gte:2026-09-01&orderBy=recorded_at&sort=asc&limit=500" \
+curl -X GET "https://ms-crud.onrender.com/Measurements/?query=recorded_at__gte:2026-09-01&orderBy=recorded_at&sort=asc&limit=500" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2457,7 +2505,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/?query=re
 
 _Get Measurement_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measurement}` (en la web: `${VITE_CRUD_URL}/Measurements/{id_measurement}`)
+- **URL:** `https://ms-crud.onrender.com/Measurements/{id_measurement}` (en la web: `${VITE_CRUD_URL}/Measurements/{id_measurement}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2494,7 +2542,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measurement}" \
+curl -X GET "https://ms-crud.onrender.com/Measurements/{id_measurement}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2504,7 +2552,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measu
 
 _Update Measurement_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measurement}` (en la web: `${VITE_CRUD_URL}/Measurements/{id_measurement}`)
+- **URL:** `https://ms-crud.onrender.com/Measurements/{id_measurement}` (en la web: `${VITE_CRUD_URL}/Measurements/{id_measurement}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2558,7 +2606,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measurement}" \
+curl -X PUT "https://ms-crud.onrender.com/Measurements/{id_measurement}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_metric_type": 1, "id_session": 1, "value": 0.0, "error_message": "string"}'
@@ -2570,7 +2618,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measu
 
 _Delete Measurement_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measurement}` (en la web: `${VITE_CRUD_URL}/Measurements/{id_measurement}`)
+- **URL:** `https://ms-crud.onrender.com/Measurements/{id_measurement}` (en la web: `${VITE_CRUD_URL}/Measurements/{id_measurement}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2602,7 +2650,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_measurement}" \
+curl -X DELETE "https://ms-crud.onrender.com/Measurements/{id_measurement}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2612,7 +2660,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/{id_me
 
 _Get Measurements By Session_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/Measurements/session/{id_session}` (en la web: `${VITE_CRUD_URL}/Measurements/session/{id_session}`)
+- **URL:** `https://ms-crud.onrender.com/Measurements/session/{id_session}` (en la web: `${VITE_CRUD_URL}/Measurements/session/{id_session}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2656,7 +2704,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/session/{id_session}" \
+curl -X GET "https://ms-crud.onrender.com/Measurements/session/{id_session}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2668,7 +2716,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/Measurements/session/{
 
 _Create Metric Type_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/metric-types/` (en la web: `${VITE_CRUD_URL}/metric-types/`)
+- **URL:** `https://ms-crud.onrender.com/metric-types/` (en la web: `${VITE_CRUD_URL}/metric-types/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2718,7 +2766,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/" \
+curl -X POST "https://ms-crud.onrender.com/metric-types/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"unit": "string", "min_value": 0.0, "max_value": 0.0, "is_derived": false, "name": "string"}'
@@ -2730,7 +2778,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/" \
 
 _Get Metric Types_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/metric-types/` (en la web: `${VITE_CRUD_URL}/metric-types/`)
+- **URL:** `https://ms-crud.onrender.com/metric-types/` (en la web: `${VITE_CRUD_URL}/metric-types/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · catálogos (nombres y unidades de métricas)
 
@@ -2772,7 +2820,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/"
+curl -X GET "https://ms-crud.onrender.com/metric-types/"
 ```
 
 ---
@@ -2781,7 +2829,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/"
 
 _Get Metric Type_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metric_type}` (en la web: `${VITE_CRUD_URL}/metric-types/{id_metric_type}`)
+- **URL:** `https://ms-crud.onrender.com/metric-types/{id_metric_type}` (en la web: `${VITE_CRUD_URL}/metric-types/{id_metric_type}`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 
@@ -2817,7 +2865,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metric_type}"
+curl -X GET "https://ms-crud.onrender.com/metric-types/{id_metric_type}"
 ```
 
 ---
@@ -2826,7 +2874,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metri
 
 _Update Metric Type_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metric_type}` (en la web: `${VITE_CRUD_URL}/metric-types/{id_metric_type}`)
+- **URL:** `https://ms-crud.onrender.com/metric-types/{id_metric_type}` (en la web: `${VITE_CRUD_URL}/metric-types/{id_metric_type}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2882,7 +2930,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metric_type}" \
+curl -X PUT "https://ms-crud.onrender.com/metric-types/{id_metric_type}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"unit": "string", "min_value": 0.0, "max_value": 0.0, "is_derived": false, "name": "string"}'
@@ -2894,7 +2942,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metri
 
 _Delete Metric Type_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metric_type}` (en la web: `${VITE_CRUD_URL}/metric-types/{id_metric_type}`)
+- **URL:** `https://ms-crud.onrender.com/metric-types/{id_metric_type}` (en la web: `${VITE_CRUD_URL}/metric-types/{id_metric_type}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2926,7 +2974,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_metric_type}" \
+curl -X DELETE "https://ms-crud.onrender.com/metric-types/{id_metric_type}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -2938,7 +2986,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/metric-types/{id_me
 
 _Create Monitoring Session_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/`)
+- **URL:** `https://ms-crud.onrender.com/monitoring_sessions/` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -2988,7 +3036,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/" \
+curl -X POST "https://ms-crud.onrender.com/monitoring_sessions/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_compute_status": 1, "id_wearable": 1, "date_time": "2026-10-09T15:30:00", "is_delta_encoded": false}'
@@ -3000,7 +3048,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/"
 
 _Get Monitoring Sessions_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/`)
+- **URL:** `https://ms-crud.onrender.com/monitoring_sessions/` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3045,7 +3093,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/" \
+curl -X GET "https://ms-crud.onrender.com/monitoring_sessions/" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -3055,7 +3103,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/" 
 
 _Get Monitoring Session_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{id_session}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/{id_session}`)
+- **URL:** `https://ms-crud.onrender.com/monitoring_sessions/{id_session}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/{id_session}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3094,7 +3142,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{id_session}" \
+curl -X GET "https://ms-crud.onrender.com/monitoring_sessions/{id_session}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -3104,7 +3152,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{i
 
 _Update Monitoring Session_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{id_session}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/{id_session}`)
+- **URL:** `https://ms-crud.onrender.com/monitoring_sessions/{id_session}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/{id_session}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3160,7 +3208,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{id_session}" \
+curl -X PUT "https://ms-crud.onrender.com/monitoring_sessions/{id_session}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_compute_status": 1, "id_wearable": 1, "date_time": "2026-10-09T15:30:00", "is_delta_encoded": false}'
@@ -3172,7 +3220,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{i
 
 _Delete Monitoring Session_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{id_session}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/{id_session}`)
+- **URL:** `https://ms-crud.onrender.com/monitoring_sessions/{id_session}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/{id_session}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** **Sí** · `history` (borrado, con confirmación)
 
@@ -3204,7 +3252,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/{id_session}" \
+curl -X DELETE "https://ms-crud.onrender.com/monitoring_sessions/{id_session}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -3214,7 +3262,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions
 
 _Get Monitoring Sessions By User_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/user/{id_user}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/user/{id_user}`)
+- **URL:** `https://ms-crud.onrender.com/monitoring_sessions/user/{id_user}` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/user/{id_user}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3260,7 +3308,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/user/{id_user}" \
+curl -X GET "https://ms-crud.onrender.com/monitoring_sessions/user/{id_user}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -3270,7 +3318,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/us
 
 _Create Monitoring Session Batch_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/batch` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/batch`)
+- **URL:** `https://ms-crud.onrender.com/monitoring_sessions/batch` (en la web: `${VITE_CRUD_URL}/monitoring_sessions/batch`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 - **Nota:** Solo existe en la rama desplegada (`origin/optimizacion`), no en `main`.
@@ -3329,350 +3377,10 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/monitoring_sessions/batch" \
+curl -X POST "https://ms-crud.onrender.com/monitoring_sessions/batch" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_compute_status": 1, "id_wearable": 1, "date_time": "2026-10-09T15:30:00", "is_delta_encoded": false, "samples": [], "measurements": [], "alert": {"id_severity_level": 1, "description": "string"}}'
-```
-
----
-
-### MS-CRUD · PpgSamples
-
-#### `POST /ppg_samples/`
-
-_Create Sample_
-
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/` (en la web: `${VITE_CRUD_URL}/ppg_samples/`)
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Content-Type: application/json
-Accept: application/json
-```
-
-**Body** (`PpgSampleCreate`)
-
-```json
-{
-  "id_session": 1,
-  "ts": 1,
-  "green": 1,
-  "red": 1,
-  "ir": 1
-}
-```
-
-| Campo | Tipo | Obligatorio | Descripción |
-|---|---|---|---|
-| `id_session` | integer | sí | Id Session |
-| `ts` | integer | sí | Ts |
-| `green` | integer | sí | Green |
-| `red` | integer \| null | no | Red |
-| `ir` | integer \| null | no | Ir |
-
-**Respuesta 200** (`PpgSampleResponse`)
-
-```json
-{
-  "id_ppg_sample": 1,
-  "id_session": 1,
-  "ts": 1,
-  "green": 1,
-  "red": 1,
-  "ir": 1
-}
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"id_session": 1, "ts": 1, "green": 1, "red": 1, "ir": 1}'
-```
-
----
-
-#### `GET /ppg_samples/`
-
-_Get Samples_
-
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/` (en la web: `${VITE_CRUD_URL}/ppg_samples/`)
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-
-**Parámetros**
-
-| Nombre | En | Tipo | Obligatorio | Por defecto | Descripción |
-|---|---|---|---|---|---|
-| `query` | query | string \| null | no | — | Filter records. <miembro>:<valor> |
-| `limit` | query | integer \| null | no | — | Maximum number of records to return |
-| `offset` | query | integer \| null | no | — | Number of records to skip |
-| `orderBy` | query | string \| null | no | — | Field used to order the results |
-| `sort` | query | string \| null | no | `"asc"` | Sort direction: asc or desc |
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Accept: application/json
-```
-
-**Body:** ninguno
-
-**Respuesta 200** (`PpgSampleResponse[]`)
-
-```json
-[
-  {
-    "id_ppg_sample": 1,
-    "id_session": 1,
-    "ts": 1,
-    "green": 1,
-    "red": 1,
-    "ir": 1
-  }
-]
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/" \
-  -H "Authorization: Bearer $ACCESS_TOKEN"
-```
-
----
-
-#### `GET /ppg_samples/session/{id_session}`
-
-_Get Samples By Session_
-
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/session/{id_session}` (en la web: `${VITE_CRUD_URL}/ppg_samples/session/{id_session}`)
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** Opcional · señal de una sesión aparte
-
-**Parámetros**
-
-| Nombre | En | Tipo | Obligatorio | Por defecto | Descripción |
-|---|---|---|---|---|---|
-| `id_session` | path | integer | sí | — |  |
-| `query` | query | string \| null | no | — |  |
-| `limit` | query | integer \| null | no | — |  |
-| `offset` | query | integer \| null | no | — |  |
-| `orderBy` | query | string \| null | no | — |  |
-| `sort` | query | string \| null | no | `"asc"` |  |
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Accept: application/json
-```
-
-**Body:** ninguno
-
-**Respuesta 200** (`PpgSampleResponse[]`)
-
-```json
-[
-  {
-    "id_ppg_sample": 1,
-    "id_session": 1,
-    "ts": 1,
-    "green": 1,
-    "red": 1,
-    "ir": 1
-  }
-]
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/session/{id_session}" \
-  -H "Authorization: Bearer $ACCESS_TOKEN"
-```
-
----
-
-#### `DELETE /ppg_samples/{id_sample}`
-
-_Delete Sample_
-
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/{id_sample}` (en la web: `${VITE_CRUD_URL}/ppg_samples/{id_sample}`)
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-
-**Parámetros**
-
-| Nombre | En | Tipo | Obligatorio | Por defecto | Descripción |
-|---|---|---|---|---|---|
-| `id_sample` | path | integer | sí | — |  |
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Accept: application/json
-```
-
-**Body:** ninguno
-
-**Respuesta 200** (tomada del código; el OpenAPI no la declara)
-
-```json
-{
-  "message": "PPG sample deleted"
-}
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/{id_sample}" \
-  -H "Authorization: Bearer $ACCESS_TOKEN"
-```
-
----
-
-#### `PUT /ppg_samples/{id_sample}`
-
-_Update Sample_
-
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/{id_sample}` (en la web: `${VITE_CRUD_URL}/ppg_samples/{id_sample}`)
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-
-**Parámetros**
-
-| Nombre | En | Tipo | Obligatorio | Por defecto | Descripción |
-|---|---|---|---|---|---|
-| `id_sample` | path | integer | sí | — |  |
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Content-Type: application/json
-Accept: application/json
-```
-
-**Body** (`PpgSampleCreate`)
-
-```json
-{
-  "id_session": 1,
-  "ts": 1,
-  "green": 1,
-  "red": 1,
-  "ir": 1
-}
-```
-
-| Campo | Tipo | Obligatorio | Descripción |
-|---|---|---|---|
-| `id_session` | integer | sí | Id Session |
-| `ts` | integer | sí | Ts |
-| `green` | integer | sí | Green |
-| `red` | integer \| null | no | Red |
-| `ir` | integer \| null | no | Ir |
-
-**Respuesta 200** (`PpgSampleResponse`)
-
-```json
-{
-  "id_ppg_sample": 1,
-  "id_session": 1,
-  "ts": 1,
-  "green": 1,
-  "red": 1,
-  "ir": 1
-}
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/{id_sample}" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"id_session": 1, "ts": 1, "green": 1, "red": 1, "ir": 1}'
-```
-
----
-
-#### `POST /ppg_samples/bulk`
-
-_Create Samples Bulk_
-
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/bulk` (en la web: `${VITE_CRUD_URL}/ppg_samples/bulk`)
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Content-Type: application/json
-Accept: application/json
-```
-
-**Body** (`PpgSampleCreate[]`)
-
-```json
-[
-  {
-    "id_session": 1,
-    "ts": 1,
-    "green": 1,
-    "red": 1,
-    "ir": 1
-  }
-]
-```
-
-| Campo | Tipo | Obligatorio | Descripción |
-|---|---|---|---|
-| `id_session` | integer | sí | Id Session |
-| `ts` | integer | sí | Ts |
-| `green` | integer | sí | Green |
-| `red` | integer \| null | no | Red |
-| `ir` | integer \| null | no | Ir |
-
-**Respuesta 200** (tomada del código; el OpenAPI no la declara)
-
-```json
-{
-  "inserted": 250
-}
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/bulk" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '[{"id_session": 1, "ts": 1, "green": 1, "red": 1, "ir": 1}]'
 ```
 
 ---
@@ -3683,7 +3391,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/ppg_samples/bulk" \
 
 _Create Severity_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/` (en la web: `${VITE_CRUD_URL}/severity-levels/`)
+- **URL:** `https://ms-crud.onrender.com/severity-levels/` (en la web: `${VITE_CRUD_URL}/severity-levels/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3724,7 +3432,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/" \
+curl -X POST "https://ms-crud.onrender.com/severity-levels/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "description": "string"}'
@@ -3736,7 +3444,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/" \
 
 _Get Severities_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/` (en la web: `${VITE_CRUD_URL}/severity-levels/`)
+- **URL:** `https://ms-crud.onrender.com/severity-levels/` (en la web: `${VITE_CRUD_URL}/severity-levels/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · catálogos (severidad de alertas)
 
@@ -3775,7 +3483,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/"
+curl -X GET "https://ms-crud.onrender.com/severity-levels/"
 ```
 
 ---
@@ -3784,7 +3492,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/"
 
 _Get Severity_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_severity_level}` (en la web: `${VITE_CRUD_URL}/severity-levels/{id_severity_level}`)
+- **URL:** `https://ms-crud.onrender.com/severity-levels/{id_severity_level}` (en la web: `${VITE_CRUD_URL}/severity-levels/{id_severity_level}`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 
@@ -3817,7 +3525,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_severity_level}"
+curl -X GET "https://ms-crud.onrender.com/severity-levels/{id_severity_level}"
 ```
 
 ---
@@ -3826,7 +3534,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_se
 
 _Update Severity_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_severity_level}` (en la web: `${VITE_CRUD_URL}/severity-levels/{id_severity_level}`)
+- **URL:** `https://ms-crud.onrender.com/severity-levels/{id_severity_level}` (en la web: `${VITE_CRUD_URL}/severity-levels/{id_severity_level}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3873,7 +3581,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_severity_level}" \
+curl -X PUT "https://ms-crud.onrender.com/severity-levels/{id_severity_level}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name": "string", "description": "string"}'
@@ -3885,7 +3593,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_se
 
 _Delete Severity_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_severity_level}` (en la web: `${VITE_CRUD_URL}/severity-levels/{id_severity_level}`)
+- **URL:** `https://ms-crud.onrender.com/severity-levels/{id_severity_level}` (en la web: `${VITE_CRUD_URL}/severity-levels/{id_severity_level}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3917,7 +3625,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id_severity_level}" \
+curl -X DELETE "https://ms-crud.onrender.com/severity-levels/{id_severity_level}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -3929,7 +3637,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/severity-levels/{id
 
 _Create Wearable_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearables/` (en la web: `${VITE_CRUD_URL}/wearables/`)
+- **URL:** `https://ms-crud.onrender.com/wearables/` (en la web: `${VITE_CRUD_URL}/wearables/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -3970,7 +3678,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/wearables/" \
+curl -X POST "https://ms-crud.onrender.com/wearables/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_wearable_model": 1}'
@@ -3982,7 +3690,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/wearables/" \
 
 _Get Wearables_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearables/` (en la web: `${VITE_CRUD_URL}/wearables/`)
+- **URL:** `https://ms-crud.onrender.com/wearables/` (en la web: `${VITE_CRUD_URL}/wearables/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** **Sí** · `profile` (relojes registrados)
 
@@ -4024,7 +3732,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearables/" \
+curl -X GET "https://ms-crud.onrender.com/wearables/" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -4034,7 +3742,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearables/" \
 
 _Get User Wearables_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearables/user/{id_user}` (en la web: `${VITE_CRUD_URL}/wearables/user/{id_user}`)
+- **URL:** `https://ms-crud.onrender.com/wearables/user/{id_user}` (en la web: `${VITE_CRUD_URL}/wearables/user/{id_user}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -4077,7 +3785,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearables/user/{id_user}" \
+curl -X GET "https://ms-crud.onrender.com/wearables/user/{id_user}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -4087,7 +3795,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearables/user/{id_use
 
 _Get Wearable_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable}` (en la web: `${VITE_CRUD_URL}/wearables/{id_wearable}`)
+- **URL:** `https://ms-crud.onrender.com/wearables/{id_wearable}` (en la web: `${VITE_CRUD_URL}/wearables/{id_wearable}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -4123,7 +3831,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable}" \
+curl -X GET "https://ms-crud.onrender.com/wearables/{id_wearable}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -4133,7 +3841,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable
 
 _Update Wearable_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable}` (en la web: `${VITE_CRUD_URL}/wearables/{id_wearable}`)
+- **URL:** `https://ms-crud.onrender.com/wearables/{id_wearable}` (en la web: `${VITE_CRUD_URL}/wearables/{id_wearable}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -4180,7 +3888,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable}" \
+curl -X PUT "https://ms-crud.onrender.com/wearables/{id_wearable}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id_wearable_model": 1}'
@@ -4192,7 +3900,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable
 
 _Delete Wearable_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable}` (en la web: `${VITE_CRUD_URL}/wearables/{id_wearable}`)
+- **URL:** `https://ms-crud.onrender.com/wearables/{id_wearable}` (en la web: `${VITE_CRUD_URL}/wearables/{id_wearable}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -4224,7 +3932,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_wearable}" \
+curl -X DELETE "https://ms-crud.onrender.com/wearables/{id_wearable}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
@@ -4236,7 +3944,7 @@ curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/wearables/{id_weara
 
 _Create Model_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/` (en la web: `${VITE_CRUD_URL}/wearable-models/`)
+- **URL:** `https://ms-crud.onrender.com/wearable-models/` (en la web: `${VITE_CRUD_URL}/wearable-models/`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -4277,7 +3985,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/" \
+curl -X POST "https://ms-crud.onrender.com/wearable-models/" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"brand": "string", "model": "string"}'
@@ -4289,7 +3997,7 @@ curl -X POST "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/" \
 
 _Get Models_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/` (en la web: `${VITE_CRUD_URL}/wearable-models/`)
+- **URL:** `https://ms-crud.onrender.com/wearable-models/` (en la web: `${VITE_CRUD_URL}/wearable-models/`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** **Sí** · catálogos (nombre del reloj)
 
@@ -4328,7 +4036,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/"
+curl -X GET "https://ms-crud.onrender.com/wearable-models/"
 ```
 
 ---
@@ -4337,7 +4045,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/"
 
 _Get Model_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model_id}` (en la web: `${VITE_CRUD_URL}/wearable-models/{model_id}`)
+- **URL:** `https://ms-crud.onrender.com/wearable-models/{model_id}` (en la web: `${VITE_CRUD_URL}/wearable-models/{model_id}`)
 - **Autenticación:** pública (sin token)
 - **Uso en la web:** No
 
@@ -4370,7 +4078,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model_id}"
+curl -X GET "https://ms-crud.onrender.com/wearable-models/{model_id}"
 ```
 
 ---
@@ -4379,7 +4087,7 @@ curl -X GET "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model
 
 _Update Model_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model_id}` (en la web: `${VITE_CRUD_URL}/wearable-models/{model_id}`)
+- **URL:** `https://ms-crud.onrender.com/wearable-models/{model_id}` (en la web: `${VITE_CRUD_URL}/wearable-models/{model_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -4426,7 +4134,7 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model_id}" \
+curl -X PUT "https://ms-crud.onrender.com/wearable-models/{model_id}" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"brand": "string", "model": "string"}'
@@ -4438,7 +4146,7 @@ curl -X PUT "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model
 
 _Delete Model_
 
-- **URL:** `https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model_id}` (en la web: `${VITE_CRUD_URL}/wearable-models/{model_id}`)
+- **URL:** `https://ms-crud.onrender.com/wearable-models/{model_id}` (en la web: `${VITE_CRUD_URL}/wearable-models/{model_id}`)
 - **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
 - **Uso en la web:** No
 
@@ -4464,254 +4172,6 @@ Accept: application/json
 **Ejemplo**
 
 ```bash
-curl -X DELETE "https://ppg-monitoring-api-j9dr.onrender.com/wearable-models/{model_id}" \
+curl -X DELETE "https://ms-crud.onrender.com/wearable-models/{model_id}" \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
-
----
-
-## MS-PPG
-
-- **Base URL:** `https://heartsense-backend.onrender.com` · la web **no** lo consume
-- **Swagger:** https://heartsense-backend.onrender.com/docs · **OpenAPI:** https://heartsense-backend.onrender.com/openapi.json (título «FastAPI», versión 0.1.0)
-
-### MS-PPG · ppg
-
-#### `POST /ppg/validate`
-
-_Validate Ppg_
-
-- **URL:** `https://heartsense-backend.onrender.com/ppg/validate`
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-- **Nota:** Lo usa solo la app Flutter.
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Content-Type: application/json
-Accept: application/json
-```
-
-**Body** (`PPGDataRequest`)
-
-```json
-{
-  "is_delta_encoded": false,
-  "id_wearable": 1,
-  "data": [
-    {
-      "timestamp": 1,
-      "red": 1,
-      "ir": 1,
-      "green": 1
-    }
-  ]
-}
-```
-
-| Campo | Tipo | Obligatorio | Descripción |
-|---|---|---|---|
-| `is_delta_encoded` | boolean | sí | Is Delta Encoded |
-| `id_wearable` | integer \| null | no | Id Wearable |
-| `data` | PPGDataPoint[] | sí | Data |
-
-**Respuesta 200** (`ResponseModel_ValidationResult_`)
-
-```json
-{
-  "status": 1,
-  "message": "string",
-  "data": {
-    "red_valid": false,
-    "ir_valid": false,
-    "green_valid": false,
-    "errors": [
-      null
-    ]
-  }
-}
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X POST "https://heartsense-backend.onrender.com/ppg/validate" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"is_delta_encoded": false, "id_wearable": 1, "data": [{"timestamp": 1, "red": 1, "ir": 1, "green": 1}]}'
-```
-
----
-
-#### `POST /ppg/upload`
-
-_Upload Ppg_
-
-- **URL:** `https://heartsense-backend.onrender.com/ppg/upload`
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-- **Nota:** Lo usa solo la app Flutter. La web **no** envía señal a MS-PPG.
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Content-Type: application/json
-Accept: application/json
-```
-
-**Body** (`PPGDataRequest`)
-
-```json
-{
-  "is_delta_encoded": false,
-  "id_wearable": 1,
-  "data": [
-    {
-      "timestamp": 1,
-      "red": 1,
-      "ir": 1,
-      "green": 1
-    }
-  ]
-}
-```
-
-| Campo | Tipo | Obligatorio | Descripción |
-|---|---|---|---|
-| `is_delta_encoded` | boolean | sí | Is Delta Encoded |
-| `id_wearable` | integer \| null | no | Id Wearable |
-| `data` | PPGDataPoint[] | sí | Data |
-
-**Respuesta 201** (`ResponseModel_PPGDataResponse_`)
-
-```json
-{
-  "status": 1,
-  "message": "string",
-  "data": {
-    "record_id": 1,
-    "processing_result": null,
-    "id_session": 1,
-    "measurement_ids": [
-      1
-    ],
-    "alert_id": 1,
-    "persistence_status": "string",
-    "persistence_warning": "string"
-  }
-}
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X POST "https://heartsense-backend.onrender.com/ppg/upload" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"is_delta_encoded": false, "id_wearable": 1, "data": [{"timestamp": 1, "red": 1, "ir": 1, "green": 1}]}'
-```
-
----
-
-#### `GET /ppg/results/{id}`
-
-_Get Ppg Result_
-
-- **URL:** `https://heartsense-backend.onrender.com/ppg/results/{id}`
-- **Autenticación:** `Authorization: Bearer <access_token>` **obligatorio**
-- **Uso en la web:** No
-- **Nota:** Lo usa solo la app Flutter.
-
-**Parámetros**
-
-| Nombre | En | Tipo | Obligatorio | Por defecto | Descripción |
-|---|---|---|---|---|---|
-| `id` | path | integer | sí | — |  |
-
-**Headers**
-
-```http
-Authorization: Bearer <access_token>
-Accept: application/json
-```
-
-**Body:** ninguno
-
-**Respuesta 200** (`ResponseModel_PPGProcessingResult_`)
-
-```json
-{
-  "status": 1,
-  "message": "string",
-  "data": {
-    "id": 1,
-    "heart_rate": 0.0,
-    "heart_rate_variability": 0.0,
-    "tachycardia_detected": false,
-    "blood_oxygen_level": 0.0,
-    "blood_oxygen_level_warning": "string",
-    "af_detected": false,
-    "af_confidence": 0.0,
-    "af_inference_warning": "string",
-    "status": "string",
-    "total_duration_sec": 0.0,
-    "windows": [
-      null
-    ]
-  }
-}
-```
-
-**Errores:** `401`, `422` (formato en §1.6)
-
-**Ejemplo**
-
-```bash
-curl -X GET "https://heartsense-backend.onrender.com/ppg/results/{id}" \
-  -H "Authorization: Bearer $ACCESS_TOKEN"
-```
-
----
-
-### MS-PPG · General
-
-#### `GET /`
-
-_Health Check_
-
-- **URL:** `https://heartsense-backend.onrender.com/`
-- **Autenticación:** pública (sin token)
-- **Uso en la web:** No
-
-**Headers**
-
-```http
-Accept: application/json
-```
-
-**Body:** ninguno
-
-**Respuesta 200** (`ResponseModel_NoneType_`)
-
-```json
-{
-  "status": 1,
-  "message": "string",
-  "data": null
-}
-```
-
-**Ejemplo**
-
-```bash
-curl -X GET "https://heartsense-backend.onrender.com/"
-```
-
----

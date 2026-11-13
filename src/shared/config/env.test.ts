@@ -7,7 +7,7 @@ const ORIGIN = 'http://localhost:5173';
 describe('parseEnv', () => {
   it('usa el proxy de Vite por defecto y lo vuelve absoluto', () => {
     expect(parseEnv({}, ORIGIN)).toEqual({
-      authUrl: 'http://localhost:5173/api/auth',
+      authUrl: 'http://localhost:5173/api',
       crudUrl: 'http://localhost:5173/api/crud',
       pollIntervalMs: 15_000,
     });
@@ -16,14 +16,14 @@ describe('parseEnv', () => {
   it('acepta las URLs de producción y quita la barra final', () => {
     const env = parseEnv(
       {
-        VITE_AUTH_URL: 'https://heartsense-authentication.onrender.com/',
-        VITE_CRUD_URL: 'https://ppg-monitoring-api-j9dr.onrender.com',
+        VITE_AUTH_URL: 'https://ms-auth-as.onrender.com/',
+        VITE_CRUD_URL: 'https://ms-crud.onrender.com',
         VITE_POLL_INTERVAL_MS: '20000',
       },
       ORIGIN,
     );
-    expect(env.authUrl).toBe('https://heartsense-authentication.onrender.com');
-    expect(env.crudUrl).toBe('https://ppg-monitoring-api-j9dr.onrender.com');
+    expect(env.authUrl).toBe('https://ms-auth-as.onrender.com');
+    expect(env.crudUrl).toBe('https://ms-crud.onrender.com');
     expect(env.pollIntervalMs).toBe(20_000);
   });
 

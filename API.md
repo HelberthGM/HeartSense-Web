@@ -32,9 +32,9 @@ Las copias de `openapi/` se versionan por dos motivos: el build no depende de qu
 | Entorno | `VITE_AUTH_URL` | `VITE_CRUD_URL` | Cómo llega al servicio |
 |---|---|---|---|
 | Desarrollo (`npm run dev`) y tests | `/api/auth` (por defecto) | `/api/crud` (por defecto) | Proxy de Vite → Render |
-| Producción (`npm run build`, `.env.production`) | `https://heartsense-authentication.onrender.com` | `https://ppg-monitoring-api-j9dr.onrender.com` | Directo, por CORS |
+| Producción (`npm run build`, `.env.production`) | `https://ms-auth-as.onrender.com` | `https://ms-crud.onrender.com` | Directo, por CORS |
 
-- **Por qué el proxy:** los servicios no aceptan el origen `localhost:5173` por CORS. Con el proxy, el navegador solo habla con Vite (mismo origen) y Vite reenvía la petición quitando el prefijo: `/api/auth/auth/login` llega a `https://heartsense-authentication.onrender.com/auth/login`.
+- **Por qué el proxy:** el desarrollo no depende de los orígenes que cada servicio acepte por CORS (el 26-oct-2026 aceptaban cualquiera; los despliegues anteriores rechazaban `localhost:5173`). Con el proxy, el navegador solo habla con Vite (mismo origen) y Vite reenvía la petición quitando el prefijo: `/api/auth/auth/login` llega a `https://ms-auth-as.onrender.com/auth/login`.
 - **Cold start:** el proxy espera hasta 130 s, porque Render duerme los servicios gratuitos.
 - **Backend local:** `AUTH_PROXY_TARGET` y `CRUD_PROXY_TARGET` en `.env.local` cambian el destino del proxy. No llevan prefijo `VITE_` y no llegan al navegador.
 - `env.ts` convierte una ruta relativa en una URL absoluta con el origen de la página, porque `fetch` con un `Request` la necesita (también en Node, durante los tests).
@@ -72,9 +72,10 @@ await crudApi.DELETE('/monitoring_sessions/{id_session}', {
 | `measurement.value` es `string \| null`, no un número | Se convierte en `shared/domain/`, con tests de paridad con la app |
 | `GET /history/` tiene `include_samples=true` por defecto (250 muestras por sesión) | Pedir siempre `include_samples=false`, salvo en el detalle de una captura |
 | Solo se documenta el 422. No aparecen 401, 403 ni 404 | Los errores se tratan de forma genérica (`shared/api/errors.ts`, F1) |
-| 12 respuestas 2xx sin esquema (los `DELETE`, `POST /ppg_samples/bulk`, `GET /`) | Su `data` es `unknown`/vacío: se tipan a mano en `shared/api` si hace falta |
+| Respuestas 2xx sin esquema (los `DELETE`, los `GET /` y `GET /clinical_validation/records`) | Su `data` es `unknown`/vacío: se tipan a mano en `shared/api` si hace falta |
 | Los `operationId` son los de FastAPI por defecto (`get_history_history__get`) | No se usan: la llamada va por ruta |
 | `HTTPValidationError` y `ValidationError` existen en las dos specs | Son idénticas; cada una vive en su propio archivo generado, así que no chocan |
+| Las rutas `/ppg_samples/*` de MS-CRUD no están en el cliente | `scripts/pull-openapi.mjs` las quita al descargar la spec (26-oct-2026). La web no maneja señal: las muestras de una sesión se leen con `GET /history/?include_samples=true`. MS-PPG tampoco tiene cliente |
 
 ## 6. Cuando el backend cambia
 

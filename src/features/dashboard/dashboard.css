@@ -1,0 +1,34 @@
+.dashboard-page {
+  min-height: 100svh;
+  background: var(--hs-bg-default);
+  color: var(--hs-color-text);
+  text-align: left;
+}
+
+.dashboard-content {
+  max-width: var(--hs-container-max);
+  margin: 0 auto;
+  padding: clamp(var(--hs-space-8), 8vw, 96px) clamp(var(--hs-space-4), 5vw, var(--hs-space-12));
+}
+
+.dashboard-eyebrow {
+  margin-bottom: var(--hs-space-2);
+  color: var(--hs-color-accent);
+  font-size: var(--hs-text-label-lg);
+  font-weight: var(--hs-weight-semibold);
+}
+
+.dashboard-content h1 {
+  margin: 0;
+  color: var(--hs-color-text);
+  font-size: clamp(var(--hs-text-display-md), 4vw, var(--hs-text-display-lg));
+  font-weight: var(--hs-weight-semibold);
+}
+
+.dashboard-status {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  margin: 0;
+  color: var(--hs-color-text-secondary);
+}

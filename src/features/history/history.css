@@ -1,3 +1,16 @@
+.history-shell {
+  min-height: 100svh;
+  background: var(--hs-color-bg);
+}
+
+.history-status {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  margin: 0;
+  color: var(--hs-color-text-secondary);
+}
+
 .history-page {
   max-width: calc(1200px + 2 * var(--hs-space-4));
   margin: 0 auto;

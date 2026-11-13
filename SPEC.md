@@ -224,14 +224,34 @@ Los identificadores van **en inglés** (`capture`, `window`, `heartRate`). Los t
 El detalle está en `API.md`. Las reglas:
 
 - Se usan solo `authApi` y `crudApi` de `@/shared/api/clients`. **No se llama a `fetch` directamente** contra los servicios.
+- **La URL base nunca se escribe en el código.** `clients.ts` la toma de `env.ts`, que la lee de `VITE_AUTH_URL` y `VITE_CRUD_URL`. En el código solo va la ruta.
+- Forma de una petición. El token lo añade el middleware y TypeScript valida la ruta, los parámetros y el body contra el OpenAPI:
+
+  ```ts
+  import { crudApi } from '@/shared/api/clients';
+
+  const { data, error } = await crudApi.GET('/history/', {
+    params: { query: { limit: 10, offset: 0, include_samples: false } },
+  });
+  if (error) {
+    // normalizar con shared/api/errors.ts y mostrar un mensaje en español
+  }
+
+  await crudApi.DELETE('/monitoring_sessions/{id_session}', {
+    params: { path: { id_session } },
+  });
+  ```
+
+- **Dónde va la llamada:** en un hook de `shared/api/queries/` si la usan varias features. Si la usa una sola, en un `use-*.ts` de esa feature. Nunca en `shared/ui/` ni dentro del JSX de un componente.
+- **La web no maneja señal PPG.** MS-PPG no tiene cliente, y las rutas `/ppg_samples/*` de MS-CRUD se excluyen del cliente generado (`scripts/pull-openapi.mjs`). Si una ruta no está en el cliente, no se usa: no se llama con `fetch` ni se tipa a mano. La señal de una sesión se lee con `GET /history/?include_samples=true`.
 - **Las rutas se escriben igual que en el OpenAPI**, con su barra final y sus mayúsculas: `/history/`, `/Measurements/`, `/App_users/`. Sin la barra final, FastAPI responde con un 307 que rompe el CORS.
 - En `GET /history/` se pide siempre **`include_samples: false`** y un `limit` pequeño, salvo en el detalle de una captura. Por defecto trae 250 muestras por sesión.
 - La web DEBE paginar con `limit` y `offset`; no se pide todo de una vez.
 - `measurement.value` llega como **`string | null`**: se convierte a número en `shared/domain/`, con tests.
-- Las respuestas 2xx sin esquema (los `DELETE`, `GET /`) devuelven `data` como `unknown` o vacío. Si hace falta, se tipan a mano **solo en `shared/api/`**.
+- Las respuestas 2xx sin esquema (los `DELETE`, `GET /` y `GET /clinical_validation/records`) devuelven `data` como `unknown` o vacío. Si hace falta, se tipan a mano **solo en `shared/api/`**.
 - **Cuando el backend cambia:** `npm run api:pull` → `git diff openapi/` → `npm run api:generate` → `npm run typecheck`. La spec y lo generado se commitean juntos. La CI falla si no coinciden.
 - **URLs base:**
-  - En desarrollo se usa el proxy de Vite: `/api/auth` y `/api/crud` → Render. Hace falta porque los servicios rechazan el origen `localhost:5173` por CORS.
+  - En desarrollo se usa el proxy de Vite: `/api/auth` y `/api/crud` → Render. Así el desarrollo no depende de la configuración de CORS de cada servicio, que controla el equipo del backend y puede cambiar.
   - En producción, `.env.production` apunta directo a Render.
   - Para usar un backend local se definen `AUTH_PROXY_TARGET` y `CRUD_PROXY_TARGET` en `.env.local`.
 
@@ -375,7 +395,7 @@ Una tarea está terminada cuando:
 
 **Pendientes fuera del código:**
 - Elegir el hosting (Render Static Site, Vercel o Netlify).
-- Añadir el dominio de la web a `CORS_ORIGINS` (MS-CRUD) y `FRONTEND_URL` (MS-Auth) en Render.
+- Confirmar que MS-Auth y MS-CRUD aceptan el dominio de la web por CORS. Hoy aceptan cualquier origen; si se restringe, el dominio debe agregarse a `CORS_ORIGINS` (MS-CRUD) y `FRONTEND_URL` (MS-Auth) en Render.
 
 ---
 

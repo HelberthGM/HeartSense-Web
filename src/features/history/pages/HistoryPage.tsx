@@ -1,7 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 
+import { useAuth } from '@/shared/auth/use-auth';
 import { getWeekGroupLabel } from '@/shared/domain/dates';
 import type { HistoryEntry } from '@/shared/domain/types';
+import { AppHeader } from '@/shared/ui/layout/AppHeader';
 
 import { HistoryEntryDetail } from '../components/HistoryEntryDetail';
 import { HistoryEntryRow } from '../components/HistoryEntryRow';
@@ -26,9 +29,14 @@ function groupByWeek(entries: HistoryEntry[]): EntryGroup[] {
 }
 
 export default function HistoryPage() {
+  const { status, user, logout } = useAuth();
   const state = useHistoryEntries();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    document.title = 'Historial · Auricular Sense';
+  }, []);
 
   function renderContent() {
     if (state.status === 'loading') {
@@ -96,13 +104,28 @@ export default function HistoryPage() {
     );
   }
 
+  if (status === 'loading') {
+    return (
+      <p className="history-status" role="status">
+        Cargando tu sesión…
+      </p>
+    );
+  }
+
+  if (status !== 'authenticated' || !user) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
-    <main className="history-page">
-      <header className="history-page__header">
-        <h1>Historial</h1>
-        <p>Tus capturas guardadas.</p>
-      </header>
-      {renderContent()}
+    <main className="history-shell">
+      <AppHeader active="history" onLogout={() => void logout()} />
+      <div className="history-page">
+        <header className="history-page__header">
+          <h1>Historial</h1>
+          <p>Tus capturas guardadas.</p>
+        </header>
+        {renderContent()}
+      </div>
     </main>
   );
 }
