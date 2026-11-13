@@ -1,118 +1,94 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AuthContextValue } from '@/shared/auth/auth-context';
-import { useAuth } from '@/shared/auth/use-auth';
+import { env } from '@/shared/config/env';
+import { withSession } from '@/test/auth';
+import { historyHandler } from '@/test/msw/handlers';
+import { server } from '@/test/msw/server';
 
-import { useHistoryEntries } from '../use-history-entries';
 import HistoryPage from './HistoryPage';
 
-vi.mock('../use-history-entries', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../use-history-entries')>();
-  return { ...original, useHistoryEntries: vi.fn(original.useHistoryEntries) };
-});
-
-vi.mock('@/shared/auth/use-auth', () => ({ useAuth: vi.fn() }));
-
-// Usuario de prueba, sin datos reales.
-const authenticated: AuthContextValue = {
-  status: 'authenticated',
-  user: {
-    id_user: 1,
-    id_city: 1,
-    email: 'prueba@example.com',
-    first_name: 'Ana',
-    last_name: 'Prueba',
-    birth_date: '1990-01-01',
-    created_at: '2026-01-01T00:00:00Z',
-    updated_at: '2026-01-01T00:00:00Z',
-  },
-  login: vi.fn(),
-  logout: vi.fn(),
-  reloadUser: vi.fn(),
-};
+const detail = () => screen.getByRole('region', { name: 'Detalle de la captura' });
+const chip = (label: string) => within(detail()).getByText(`${label}:`).parentElement;
 
 function renderPage() {
-  return render(
-    <MemoryRouter>
-      <HistoryPage />
-    </MemoryRouter>,
-  );
+  return render(withSession(<MemoryRouter><HistoryPage /></MemoryRouter>));
 }
-
-const detail = () => screen.getByRole('region', { name: 'Detalle de la captura' });
 
 describe('HistoryPage', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
-    vi.mocked(useAuth).mockReturnValue(authenticated);
   });
 
-  it('muestra el encabezado con Historial como sección activa', () => {
+  it('muestra las capturas de /history/ y el detalle de la más reciente', async () => {
     renderPage();
 
-    expect(screen.getByRole('link', { name: 'Historial' })).toHaveAttribute('aria-current', 'page');
-  });
-
-  it('muestra la primera entrada, sin selector de ventanas', () => {
-    renderPage();
-
+    expect(await screen.findByRole('button', { name: /73 BPM/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Historial' })).toBeInTheDocument();
-    expect(within(detail()).getByText('BPM:').parentElement).toHaveTextContent('BPM: 73');
-    expect(screen.queryByText(/ventanas/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Historial' })).toHaveAttribute('aria-current', 'page');
+    expect(chip('BPM')).toHaveTextContent('BPM: 73');
+    // La señal se pide aparte (include_samples=true) y aparece en la gráfica.
+    expect(await within(detail()).findByRole('img', { name: 'Gráfica de la señal PPG' })).toBeInTheDocument();
   });
 
-  it('cambia el detalle al elegir otra entrada y oculta SpO2 en PineTime', () => {
+  it('al elegir otra entrada cambia el detalle y oculta SpO2 en PineTime', async () => {
     renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: /104 BPM/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /104 BPM/ }));
 
-    expect(within(detail()).getByText('BPM:').parentElement).toHaveTextContent('BPM: 104');
+    expect(chip('BPM')).toHaveTextContent('BPM: 104');
     expect(within(detail()).queryByText('SpO2:')).not.toBeInTheDocument();
+    expect(within(detail()).getAllByText('Fibrilacion auricular detectada').length).toBeGreaterThan(0);
   });
 
-  it('carga más entradas y luego oculta el botón', () => {
+  it('«Abrir reporte» lleva al reporte de la entrada seleccionada', async () => {
     renderPage();
-    expect(screen.queryByRole('button', { name: /68 BPM/ })).not.toBeInTheDocument();
+    await screen.findByRole('button', { name: /73 BPM/ });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }));
-
-    expect(screen.getByRole('button', { name: /68 BPM/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cargar más' })).not.toBeInTheDocument();
+    expect(within(detail()).getByRole('link', { name: 'Abrir reporte' })).toHaveAttribute('href', '/reports/101');
   });
 
-  it('borra solo si se confirma', () => {
+  it('borra con confirmación usando DELETE /monitoring_sessions/{id}', async () => {
+    const deleted = vi.fn();
+    server.use(
+      http.delete(`${env.crudUrl}/monitoring_sessions/:id`, ({ params }) => {
+        deleted(params.id);
+        return HttpResponse.json({});
+      }),
+    );
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderPage();
+    await screen.findByRole('button', { name: /73 BPM/ });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar captura' }));
-    expect(screen.getByRole('button', { name: /73 BPM/ })).toBeInTheDocument();
+    fireEvent.click(within(detail()).getByRole('button', { name: 'Eliminar captura' }));
+    expect(deleted).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar captura' }));
-    expect(screen.queryByRole('button', { name: /73 BPM/ })).not.toBeInTheDocument();
+    fireEvent.click(within(detail()).getByRole('button', { name: 'Eliminar captura' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /73 BPM/ })).not.toBeInTheDocument());
+    expect(deleted).toHaveBeenCalledWith('101');
   });
 
-  it('muestra el estado vacío al borrar todas las entradas', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  it('sin capturas muestra la tarjeta en cero y el panel de la gráfica vacío', async () => {
+    server.use(historyHandler([]));
     renderPage();
 
-    for (let i = 0; i < 6; i += 1) {
-      fireEvent.click(screen.getByRole('button', { name: 'Eliminar captura' }));
-    }
-
-    expect(screen.getByText('Aún no tienes capturas guardadas.')).toBeInTheDocument();
+    expect(await screen.findByText('Aún no tienes capturas guardadas.')).toBeInTheDocument();
+    expect(chip('BPM')).toHaveTextContent('BPM: 0');
+    expect(chip('HRV')).toHaveTextContent('HRV: 0 ms');
+    expect(within(detail()).getByText('Aún no se han ingresado capturas.')).toBeInTheDocument();
+    expect(within(detail()).getByRole('button', { name: 'Abrir reporte' })).toBeDisabled();
   });
 
-  it('muestra los estados de carga y error', () => {
-    vi.mocked(useHistoryEntries).mockReturnValue({ status: 'loading' });
-    const { unmount } = renderPage();
+  it('muestra el estado de carga y el de error con reintento', async () => {
+    server.use(http.get(`${env.crudUrl}/history/`, () => HttpResponse.json({ detail: 'x' }, { status: 500 })));
+    renderPage();
+
     expect(screen.getByRole('status')).toHaveTextContent('Cargando capturas');
-    unmount();
-
-    vi.mocked(useHistoryEntries).mockReturnValue({ status: 'error' });
-    renderPage();
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible cargar el historial');
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
 });

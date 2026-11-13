@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fullName, initials, memberSince, parseUtcDateTime } from './user';
+import { ageInYears, formatBirthDate, fullName, initials, memberSince } from './user';
 
 describe('initials', () => {
   it('toma la primera letra del nombre y del apellido en mayúscula', () => {
@@ -24,41 +24,30 @@ describe('fullName', () => {
   });
 });
 
-describe('parseUtcDateTime', () => {
-  it('respeta la zona horaria cuando viene en la cadena', () => {
-    expect(parseUtcDateTime('2026-10-04T10:00:00-05:00')?.toISOString()).toBe(
-      '2026-10-04T15:00:00.000Z',
-    );
-    expect(parseUtcDateTime('2026-10-04T15:00:00+0000')?.toISOString()).toBe(
-      '2026-10-04T15:00:00.000Z',
-    );
-  });
-
-  it('interpreta en UTC una fecha sin zona horaria', () => {
-    expect(parseUtcDateTime('2026-10-04T15:00:00')?.toISOString()).toBe(
-      '2026-10-04T15:00:00.000Z',
-    );
-  });
-
-  it('devuelve null con una cadena vacía o inválida', () => {
-    expect(parseUtcDateTime('')).toBeNull();
-    expect(parseUtcDateTime('no es fecha')).toBeNull();
-  });
-});
-
 describe('memberSince', () => {
-  it('muestra el mes y el año de creación de la cuenta', () => {
-    expect(memberSince('2026-10-04T15:00:00+00:00', 'UTC')).toBe('Miembro desde octubre de 2026');
+  it('muestra el día, el mes y el año de alta (Figma: «Miembro desde el 9 oct 2026»)', () => {
+    expect(memberSince('2026-10-09T15:00:00+00:00', 'UTC')).toBe('Miembro desde el 9 oct 2026');
   });
 
-  it('usa la zona horaria indicada: el 1-nov a las 02:00 UTC aún es octubre en Bogotá', () => {
-    expect(memberSince('2026-11-01T02:00:00Z', 'America/Bogota')).toBe(
-      'Miembro desde octubre de 2026',
-    );
-    expect(memberSince('2026-11-01T02:00:00Z', 'UTC')).toBe('Miembro desde noviembre de 2026');
+  it('sin zona horaria interpreta la fecha en UTC', () => {
+    expect(memberSince('2026-11-01T02:00:00', 'America/Bogota')).toBe('Miembro desde el 31 oct 2026');
   });
 
   it('devuelve null si la fecha no es válida', () => {
     expect(memberSince('', 'UTC')).toBeNull();
+    expect(memberSince('no es fecha', 'UTC')).toBeNull();
+  });
+});
+
+describe('formatBirthDate y ageInYears', () => {
+  it('formatea la fecha de nacimiento sin cambiarla de zona horaria', () => {
+    expect(formatBirthDate('2000-01-31')).toBe('31 ene 2000');
+    expect(formatBirthDate('')).toBeNull();
+  });
+
+  it('cuenta los años cumplidos', () => {
+    expect(ageInYears('2000-01-31', new Date(2026, 0, 30))).toBe(25);
+    expect(ageInYears('2000-01-31', new Date(2026, 0, 31))).toBe(26);
+    expect(ageInYears('mal', new Date())).toBeNull();
   });
 });

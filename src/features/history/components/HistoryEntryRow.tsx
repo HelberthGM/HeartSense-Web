@@ -1,7 +1,7 @@
 import { formatShortDate, formatTime } from '@/shared/domain/dates';
 import type { HistoryEntry } from '@/shared/domain/types';
-
-import { RhythmBadge } from './RhythmBadge';
+import { RhythmBadge } from '@/shared/ui/data/RhythmBadge';
+import { formatNumber } from '@/shared/ui/data/format';
 
 interface HistoryEntryRowProps {
   entry: HistoryEntry;
@@ -10,6 +10,7 @@ interface HistoryEntryRowProps {
 }
 
 export function HistoryEntryRow({ entry, selected, onSelect }: HistoryEntryRowProps) {
+  const duration = entry.durationSeconds === null ? '' : ` · ${Math.round(entry.durationSeconds)} s`;
   return (
     <li className={selected ? 'history-row-item history-row-item--selected' : 'history-row-item'}>
       <button
@@ -24,11 +25,11 @@ export function HistoryEntryRow({ entry, selected, onSelect }: HistoryEntryRowPr
         </span>
         <span className="history-row__body">
           <span className="history-row__metrics">
-            {entry.bpm === null ? '--' : Math.round(entry.bpm)} BPM · HRV{' '}
-            {entry.hrvMs === null ? '--' : Math.round(entry.hrvMs)} ms
+            {formatNumber(entry.bpm)} BPM · HRV {formatNumber(entry.hrvMs)} ms
           </span>
           <span className="history-meta">
-            {entry.deviceName} · {entry.durationSeconds} s
+            {entry.deviceName}
+            {duration}
           </span>
           <RhythmBadge entry={entry} />
         </span>

@@ -4,23 +4,32 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/shared/auth/use-auth';
 import { AppHeader } from '@/shared/ui/layout/AppHeader';
 
+import { HealthDataCard } from '../components/HealthDataCard';
 import { IdentityCard } from '../components/IdentityCard';
+import { PersonalDataCard } from '../components/PersonalDataCard';
+import { WearablesCard } from '../components/WearablesCard';
+import { useProfileDetails } from '../use-profile-details';
 import '../profile.css';
 
 /**
  * Pantalla de perfil (Figma: `PaginaPerfil / Escritorio` y `PaginaPerfil / Móvil`).
- * Plan en docs/documentacion_funcionamiento/features-web.md §3.8.
- * Paso 1: estructura e identidad. Los bloques de la derecha se llenan en los pasos 2 a 4.
+ * La identidad sale de `useAuth().user` (GET /auth/me); peso, talla, relojes y ciudad,
+ * de MS-CRUD (`use-profile-details.ts`).
  */
 export default function ProfilePage() {
   const { status, user, logout } = useAuth();
+  const details = useProfileDetails(user?.id_city ?? null);
 
   useEffect(() => {
     document.title = 'Perfil · Auricular Sense';
   }, []);
 
   if (status === 'loading') {
-    return <p className="profile-status" role="status">Cargando tu sesión…</p>;
+    return (
+      <p className="profile-status" role="status">
+        Cargando tu sesión…
+      </p>
+    );
   }
 
   if (status !== 'authenticated' || !user) {
@@ -36,7 +45,7 @@ export default function ProfilePage() {
       <div className="profile-content">
         <header className="profile-heading">
           <h1 id="profile-title">Perfil</h1>
-          <p className="profile-subtitle">Tus datos de cuenta, de salud y los relojes vinculados.</p>
+          <p className="profile-subtitle">Tu cuenta y tus datos de salud registrados en HeartSense.</p>
         </header>
 
         <div className="profile-layout">
@@ -51,17 +60,22 @@ export default function ProfilePage() {
           </aside>
 
           <div className="profile-main">
-            <section className="hs-card profile-section" aria-labelledby="profile-personal-title">
-              <h2 id="profile-personal-title">Datos personales</h2>
-            </section>
-            <section className="hs-card profile-section" aria-labelledby="profile-health-title">
-              <h2 id="profile-health-title">Datos de salud</h2>
-            </section>
-            <section className="hs-card profile-section" aria-labelledby="profile-watches-title">
-              <h2 id="profile-watches-title">Relojes registrados</h2>
-            </section>
+            <PersonalDataCard
+              firstName={user.first_name}
+              lastName={user.last_name}
+              email={user.email}
+              birthDate={user.birth_date}
+              city={details.city}
+            />
+            <HealthDataCard health={details.health} />
+            <WearablesCard wearables={details.wearables} />
           </div>
         </div>
+
+        {/* En móvil el Figma pone «Cerrar sesión» al final de la página, fuera de la tarjeta. */}
+        <button type="button" className="profile-logout profile-logout--mobile" onClick={handleLogout}>
+          Cerrar sesión
+        </button>
       </div>
     </main>
   );

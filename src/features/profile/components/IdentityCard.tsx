@@ -1,4 +1,5 @@
 import { fullName, initials, memberSince } from '@/shared/domain/user';
+import { CalendarIcon, MailIcon } from '@/shared/ui/icons';
 
 interface IdentityCardProps {
   firstName: string;
@@ -22,14 +23,23 @@ export function IdentityCard({ firstName, lastName, email, createdAt, onLogout }
         {initials(firstName, lastName)}
       </div>
       <p className="profile-name">{fullName(firstName, lastName)}</p>
-      <p className="profile-email">{email}</p>
-      {since ? <p className="profile-since">{since}</p> : null}
+      <p className="profile-email">
+        <MailIcon size={18} />
+        <span>{email}</span>
+      </p>
+      {since ? (
+        <p className="profile-since">
+          <CalendarIcon size={18} />
+          <span>{since}</span>
+        </p>
+      ) : null}
 
-      <hr className="profile-divider" />
-
-      <button type="button" className="profile-logout" onClick={onLogout}>
-        Cerrar sesión
-      </button>
+      <div className="profile-identity__logout">
+        <hr className="profile-divider" />
+        <button type="button" className="profile-logout" onClick={onLogout}>
+          Cerrar sesión
+        </button>
+      </div>
     </section>
   );
 }

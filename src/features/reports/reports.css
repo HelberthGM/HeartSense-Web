@@ -1,35 +1,140 @@
 .reports-page {
   min-height: 100svh;
-  background: var(--hs-bg-default);
+  background: var(--hs-color-bg);
   color: var(--hs-color-text);
   text-align: left;
 }
 
 .reports-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-6);
   max-width: var(--hs-container-max);
   margin: 0 auto;
-  padding: clamp(var(--hs-space-8), 8vw, 96px) clamp(var(--hs-space-4), 5vw, var(--hs-space-12));
+  padding: var(--hs-space-12) var(--hs-space-4);
+}
+
+.reports-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-2);
 }
 
 .reports-eyebrow {
-  margin-bottom: var(--hs-space-2);
   color: var(--hs-color-accent);
   font-size: var(--hs-text-label-lg);
   font-weight: var(--hs-weight-semibold);
 }
 
 .reports-content h1 {
-  margin: 0;
-  color: var(--hs-color-text);
-  font-size: clamp(var(--hs-text-display-md), 4vw, var(--hs-text-display-lg));
+  font-size: var(--hs-text-headline-lg);
   font-weight: var(--hs-weight-semibold);
+  line-height: var(--hs-lh-snug);
 }
 
 .reports-content h2 {
-  margin: 0;
-  color: var(--hs-color-text);
-  font-size: clamp(var(--hs-text-display-md), 2vw, var(--hs-text-display-lg));
+  margin-bottom: var(--hs-space-2);
+  font-size: var(--hs-text-title-lg);
   font-weight: var(--hs-weight-semibold);
+}
+
+.reports-content h3 {
+  margin-top: var(--hs-space-2);
+  font-size: var(--hs-text-title-md);
+  font-weight: var(--hs-weight-semibold);
+}
+
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--hs-space-6);
+  align-items: start;
+}
+
+.reports-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-3);
+  padding: var(--hs-space-6);
+}
+
+.reports-card ul {
+  margin: 0;
+  padding-left: var(--hs-space-6);
+}
+
+.reports-note {
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-md);
+  font-style: italic;
+}
+
+.reports-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--hs-space-3) var(--hs-space-6);
+  margin: 0;
+}
+
+.reports-facts dt {
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-label-md);
+}
+
+.reports-facts dd {
+  margin: var(--hs-space-1) 0 0;
+  font-weight: var(--hs-weight-medium);
+}
+
+.reports-summary {
+  border-top: 4px solid var(--hs-color-primary);
+}
+
+.reports-missing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-4);
+  align-items: flex-start;
+}
+
+.reports-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-3);
+  justify-content: flex-end;
+}
+
+.reports-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hs-touch-target-min);
+  padding: var(--hs-space-3) var(--hs-space-6);
+  border-radius: var(--hs-radius-pill);
+  color: var(--hs-color-on-primary);
+  font-size: var(--hs-text-title-md);
+  font-weight: var(--hs-weight-medium);
+  line-height: var(--hs-lh-tight);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.reports-button--outline {
+  border: 1px solid var(--hs-color-accent);
+  background: var(--hs-color-surface);
+}
+
+.reports-button--outline:hover {
+  background: var(--hs-color-surface-tint);
+}
+
+.reports-button--primary {
+  border: none;
+  background: var(--hs-color-primary);
+}
+
+.reports-button--primary:hover {
+  background: var(--hs-color-primary-hover);
 }
 
 .reports-status {
@@ -40,12 +145,18 @@
   color: var(--hs-color-text-secondary);
 }
 
-span {
-  display: flex;
-}
+@media (max-width: 767px) {
+  .reports-content {
+    padding-top: var(--hs-space-6);
+  }
 
-aside {
-  margin: 5px;
+  .reports-card {
+    padding: var(--hs-space-4);
+  }
+
+  .reports-button {
+    width: 100%;
+  }
 }
 
 @media print {
@@ -54,17 +165,21 @@ aside {
     print-color-adjust: exact;
   }
 
-  @page {
-    margin: 0;
+  .reports-page {
+    background: var(--hs-color-surface);
   }
-  html, body {
-    margin: 0;
+
+  .reports-content {
     padding: 0;
   }
-  .reports-page { width: 100%; }
-  .no-print,
-  .hs-btn-primary,
-  .app-header {
+
+  .reports-card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+
+  .app-header,
+  .no-print {
     display: none !important;
   }
 }

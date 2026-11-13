@@ -1,4 +1,5 @@
 // Lógica pura sobre los datos del usuario: sin React, sin red y sin navegador (IMPORTS.md §2).
+import { formatDayMonthYear, parseUtcDateOrNull } from './dates';
 
 /**
  * Iniciales para el avatar: primera letra del nombre y del apellido, en mayúscula.
@@ -18,33 +19,46 @@ export function fullName(firstName: string, lastName: string): string {
     .join(' ');
 }
 
-/** Sufijo de zona horaria: `Z` o `±HH:MM` / `±HHMM` al final de la cadena. */
-const HAS_TIME_ZONE = /(Z|[+-]\d{2}:?\d{2})$/i;
-
 /**
- * Convierte una fecha y hora del backend en `Date`.
- * Si la cadena no trae zona horaria, se interpreta en UTC (SPEC.md §9, regla 7).
- * Devuelve `null` si la cadena no es una fecha válida.
- */
-export function parseUtcDateTime(value: string): Date | null {
-  const text = value.trim();
-  if (!text) return null;
-  const date = new Date(HAS_TIME_ZONE.test(text) ? text : `${text}Z`);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/**
- * Texto «Miembro desde octubre de 2026» a partir de `created_at`.
+ * Texto «Miembro desde el 9 oct 2026» (Figma `PaginaPerfil`) a partir de `created_at`.
  * Se muestra en la zona horaria local, salvo que se indique otra (los tests usan UTC).
  * Devuelve `null` si la fecha no es válida, para que la interfaz no muestre la línea.
  */
 export function memberSince(createdAt: string, timeZone?: string): string | null {
-  const date = parseUtcDateTime(createdAt);
+  if (!parseUtcDateOrNull(createdAt)) return null;
+  return `Miembro desde el ${formatDayMonthYear(createdAt, timeZone)}`;
+}
+
+interface CalendarDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+// birth_date es una fecha sin hora ("2000-01-20"): no se convierte de zona horaria.
+function parseCalendarDate(value: string): CalendarDate | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  if (!match) return null;
+  const [, year, month, day] = match;
+  return { year: Number(year), month: Number(month), day: Number(day) };
+}
+
+/** «20 ene 2000». */
+export function formatBirthDate(birthDate: string): string | null {
+  const date = parseCalendarDate(birthDate);
   if (!date) return null;
-  const monthYear = new Intl.DateTimeFormat('es-CO', {
-    month: 'long',
-    year: 'numeric',
-    timeZone,
-  }).format(date);
-  return `Miembro desde ${monthYear}`;
+  const utc = new Date(Date.UTC(date.year, date.month - 1, date.day));
+  return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    .format(utc)
+    .replace('.', '');
+}
+
+/** Años cumplidos en `now` (fecha local). */
+export function ageInYears(birthDate: string, now: Date = new Date()): number | null {
+  const date = parseCalendarDate(birthDate);
+  if (!date) return null;
+  let age = now.getFullYear() - date.year;
+  const month = now.getMonth() + 1;
+  if (month < date.month || (month === date.month && now.getDate() < date.day)) age -= 1;
+  return age >= 0 ? age : null;
 }

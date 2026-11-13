@@ -1,86 +1,123 @@
+import { Link } from 'react-router-dom';
+
 import { formatLongDateTime } from '@/shared/domain/dates';
 import { supportsSpo2 } from '@/shared/domain/history-entry';
 import type { HistoryEntry } from '@/shared/domain/types';
+import { MetricChips } from '@/shared/ui/data/MetricChips';
+import { RhythmBadge } from '@/shared/ui/data/RhythmBadge';
+import { SignalChart } from '@/shared/ui/data/SignalChart';
+import { StatusPill } from '@/shared/ui/data/StatusPill';
+import { formatAf, formatNumber } from '@/shared/ui/data/format';
 
-import { RhythmBadge } from './RhythmBadge';
-import { SignalChart } from './SignalChart';
+// Sin capturas no hay inferencia de FA: la etiqueta sale de getRhythmStatus como en la app.
+const NO_ANALYSIS = { afDetected: null, tachycardiaDetected: false, hasAfInference: false };
 
 interface HistoryEntryDetailProps {
-  entry: HistoryEntry;
+  /** `null` cuando la cuenta aún no tiene capturas: se muestra la tarjeta en cero. */
+  entry: HistoryEntry | null;
+  signalStatus: 'idle' | 'loading' | 'ready' | 'error';
+  deleting: boolean;
   onDelete: (id: number) => void;
 }
 
-function formatMetric(value: number | null, unit = ''): string {
-  return value === null ? '--' : `${Math.round(value)}${unit}`;
-}
-
-function formatAf(value: boolean | null): string {
-  if (value === null) return '--';
-  return value ? 'Sí' : 'No';
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
+function DownloadIcon() {
   return (
-    <li className="history-metric">
-      <strong>{label}:</strong> {value}
-    </li>
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 21h16" />
+    </svg>
   );
 }
 
-export function HistoryEntryDetail({ entry, onDelete }: HistoryEntryDetailProps) {
+function TrashIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6" />
+    </svg>
+  );
+}
+
+export function HistoryEntryDetail({ entry, signalStatus, deleting, onDelete }: HistoryEntryDetailProps) {
+  const reportUrl = entry ? `/reports/${entry.id}` : null;
+  const showSpo2 = entry ? supportsSpo2(entry.deviceName) : true;
+  const duration = entry?.durationSeconds;
+
   return (
     <section className="history-card history-detail" aria-label="Detalle de la captura">
       <header className="history-detail__header">
-        <span className="history-badge history-badge--saved">Captura guardada</span>
+        <StatusPill tone="brand">{entry ? 'Captura guardada' : 'Sin capturas'}</StatusPill>
         <div className="history-detail__title">
-          <h2>{formatLongDateTime(entry.capturedAt)}</h2>
+          <h2>{entry ? formatLongDateTime(entry.capturedAt) : 'Aún no hay capturas'}</h2>
           <p className="history-meta">
-            {entry.deviceName} · {entry.durationSeconds} s
+            {entry
+              ? `${entry.deviceName} · ${duration === null || duration === undefined ? '—' : `${Math.round(duration)} s`}`
+              : 'Las capturas que hagas con la app aparecerán aquí.'}
           </p>
         </div>
         <div className="history-detail__icons">
-          {/* Pendiente: el PDF llega con la feature de reportes (F2). */}
-          <button type="button" className="history-icon-button" aria-label="Descargar captura">
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 21h16" />
-            </svg>
-          </button>
+          {reportUrl ? (
+            <Link className="history-icon-button" to={`${reportUrl}?imprimir=1`} aria-label="Descargar captura">
+              <DownloadIcon />
+            </Link>
+          ) : (
+            <button type="button" className="history-icon-button" aria-label="Descargar captura" disabled>
+              <DownloadIcon />
+            </button>
+          )}
           <button
             type="button"
             className="history-icon-button"
             aria-label="Eliminar captura"
-            onClick={() => onDelete(entry.id)}
+            disabled={!entry || deleting}
+            onClick={() => entry && onDelete(entry.id)}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6" />
-            </svg>
+            <TrashIcon />
           </button>
         </div>
       </header>
 
-      <SignalChart signal={entry.signal} />
+      <SignalChart
+        signal={entry?.signal ?? null}
+        loading={signalStatus === 'loading'}
+        emptyMessage={
+          signalStatus === 'error'
+            ? 'No fue posible cargar la señal de esta captura.'
+            : 'Aún no se han ingresado capturas.'
+        }
+      />
 
-      <ul className="history-metrics">
-        <Metric label="BPM" value={formatMetric(entry.bpm)} />
-        <Metric label="HRV" value={formatMetric(entry.hrvMs, ' ms')} />
-        {supportsSpo2(entry.deviceName) && (
-          <Metric label="SpO2" value={formatMetric(entry.spo2, ' %')} />
-        )}
-        <Metric label="AF" value={formatAf(entry.afDetected)} />
-      </ul>
+      <MetricChips
+        metrics={[
+          { label: 'BPM', value: formatNumber(entry?.bpm ?? null) },
+          { label: 'HRV', value: formatNumber(entry?.hrvMs ?? null, ' ms') },
+          ...(showSpo2 ? [{ label: 'SpO2', value: formatNumber(entry?.spo2 ?? null, ' %') }] : []),
+          { label: 'AF', value: formatAf(entry?.afDetected ?? null) },
+        ]}
+      />
 
       <div>
-        <RhythmBadge entry={entry} />
+        <RhythmBadge entry={entry ?? NO_ANALYSIS} />
       </div>
 
-      {/* Pendiente: "Abrir" navegará a /reports/:id y "Descargar" generará el PDF (F2). */}
       <div className="history-detail__actions">
-        <button type="button" className="history-button history-button--outline">
-          Abrir reporte
-        </button>
-        <button type="button" className="history-button history-button--primary">
-          Descargar reporte
-        </button>
+        {reportUrl ? (
+          <>
+            <Link className="history-button history-button--outline" to={reportUrl}>
+              Abrir reporte
+            </Link>
+            <Link className="history-button history-button--primary" to={`${reportUrl}?imprimir=1`}>
+              Descargar reporte
+            </Link>
+          </>
+        ) : (
+          <>
+            <button type="button" className="history-button history-button--outline" disabled>
+              Abrir reporte
+            </button>
+            <button type="button" className="history-button history-button--primary" disabled>
+              Descargar reporte
+            </button>
+          </>
+        )}
       </div>
     </section>
   );
