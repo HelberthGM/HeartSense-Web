@@ -1,6 +1,6 @@
 .profile-page {
   min-height: 100svh;
-  background: var(--hs-bg-default);
+  background: var(--hs-color-bg);
   color: var(--hs-color-text);
   text-align: left;
 }
@@ -8,50 +8,250 @@
 .profile-content {
   max-width: var(--hs-container-max);
   margin: 0 auto;
-  padding: clamp(var(--hs-space-8), 6vw, 64px) clamp(var(--hs-space-4), 5vw, var(--hs-space-12));
+  padding: var(--hs-space-10) var(--hs-space-4) var(--hs-space-12);
 }
 
-.profile-content h1 {
-  margin: 0 0 var(--hs-space-6);
-  font-size: clamp(var(--hs-text-display-md), 4vw, var(--hs-text-display-lg));
-  font-weight: var(--hs-weight-semibold);
+/* Títulos */
+.profile-heading {
+  margin-bottom: var(--hs-space-8);
 }
 
-.profile-identity {
-  max-width: 380px;
-}
-
-.profile-name,
-.profile-email {
+.profile-heading h1 {
   margin: 0;
+  font-size: var(--hs-text-display-md);
+  font-weight: var(--hs-weight-medium);
 }
 
-.profile-name {
-  font-size: var(--hs-text-title-lg);
-  font-weight: var(--hs-weight-semibold);
-}
-
-.profile-email {
-  margin-top: var(--hs-space-1);
+.profile-subtitle {
+  margin: var(--hs-space-3) 0 0;
   color: var(--hs-color-text-secondary);
   font-size: var(--hs-text-body-md);
 }
 
-/* Botón «Cerrar sesión», movido desde el antiguo panel del dashboard. */
+/* Estructura: columna de identidad (380 px, Figma) + contenido */
+.profile-layout {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--hs-space-6);
+}
+
+.profile-main {
+  display: grid;
+  gap: var(--hs-space-6);
+}
+
+.profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-5);
+  padding: var(--hs-space-6);
+}
+
+.profile-section__title {
+  display: flex;
+  gap: var(--hs-space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--hs-text-title-lg);
+  font-weight: var(--hs-weight-medium);
+}
+
+/* Tarjeta de identidad */
+.profile-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hs-space-3);
+  padding: var(--hs-space-6);
+  text-align: center;
+}
+
+.profile-avatar {
+  display: grid;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  border-radius: var(--hs-radius-pill);
+  background: var(--hs-color-surface-tint);
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-display-sm);
+  font-weight: var(--hs-weight-medium);
+}
+
+.profile-name,
+.profile-email,
+.profile-since {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-name {
+  font-size: var(--hs-text-headline-sm);
+  font-weight: var(--hs-weight-medium);
+}
+
+.profile-email,
+.profile-since {
+  display: inline-flex;
+  gap: var(--hs-space-2);
+  align-items: center;
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-md);
+}
+
+.profile-email .hs-icon,
+.profile-since .hs-icon {
+  flex: 0 0 auto;
+  color: var(--hs-color-text);
+}
+
+.profile-identity__logout {
+  width: 100%;
+}
+
+.profile-divider {
+  width: 100%;
+  margin: 0 0 var(--hs-space-3);
+  border: 0;
+  border-top: 1px solid var(--hs-color-border);
+}
+
+/* Botón «Cerrar sesión» (Figma: Button Type=Outline) */
 .profile-logout {
   width: 100%;
   min-height: var(--hs-touch-target-min);
-  margin-top: var(--hs-space-4);
-  border: 1px solid var(--hs-rose-300);
+  border: 1px solid var(--hs-color-accent);
   border-radius: var(--hs-radius-pill);
   background: var(--hs-color-surface);
-  color: var(--hs-color-accent);
+  color: var(--hs-color-text);
   font: inherit;
+  font-size: var(--hs-text-title-md);
+  font-weight: var(--hs-weight-medium);
   cursor: pointer;
 }
 
 .profile-logout:hover {
-  background: var(--hs-rose-100);
+  background: var(--hs-color-surface-tint);
+}
+
+.profile-logout--mobile {
+  display: none;
+}
+
+/* Datos personales */
+.profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hs-space-5) var(--hs-space-6);
+  margin: 0;
+}
+
+.profile-field dt,
+.profile-measure dt {
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-sm);
+}
+
+.profile-field dd {
+  margin: var(--hs-space-1) 0 0;
+  font-size: var(--hs-text-body-lg);
+  overflow-wrap: anywhere;
+}
+
+/* Datos de salud */
+.profile-measures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hs-space-4);
+  margin: 0;
+}
+
+.profile-measure {
+  padding: var(--hs-space-4);
+  border-radius: var(--hs-radius-md);
+  background: var(--hs-color-surface-tint);
+}
+
+.profile-measure dd {
+  margin: var(--hs-space-2) 0 0;
+  font-size: var(--hs-text-display-sm);
+  font-weight: var(--hs-weight-semibold);
+  line-height: var(--hs-lh-tight);
+}
+
+/* Relojes */
+.profile-watches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-watch {
+  display: flex;
+  gap: var(--hs-space-4);
+  align-items: center;
+  padding: var(--hs-space-3) var(--hs-space-4);
+  border: 1px solid var(--hs-color-border);
+  border-radius: var(--hs-radius-md);
+}
+
+.profile-watch__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hs-color-surface-tint);
+}
+
+.profile-watch__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-1);
+}
+
+.profile-watch__model {
+  font-size: var(--hs-text-body-lg);
+  font-weight: var(--hs-weight-medium);
+}
+
+.profile-watch__brand {
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-sm);
+}
+
+.profile-note {
+  display: flex;
+  gap: var(--hs-space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-sm);
+}
+
+.profile-note .hs-icon {
+  flex: 0 0 auto;
+}
+
+.profile-empty {
+  margin: 0;
+  padding: var(--hs-space-4);
+  border: 1px dashed var(--hs-color-border);
+  border-radius: var(--hs-radius-md);
+  color: var(--hs-color-text-secondary);
+  text-align: center;
+}
+
+.profile-error {
+  margin: 0;
+  padding: var(--hs-space-3) var(--hs-space-4);
+  border-radius: var(--hs-radius-md);
+  background: var(--hs-error-bg);
+  color: var(--hs-error-ink);
 }
 
 .profile-status {
@@ -60,4 +260,42 @@
   place-items: center;
   margin: 0;
   color: var(--hs-color-text-secondary);
+}
+
+/* Breakpoints de ESTILOS.md §4: lg (1024) una columna; md (768) diseño móvil del Figma. */
+@media (max-width: 1023px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .profile-content {
+    padding-top: var(--hs-space-6);
+  }
+
+  .profile-heading {
+    margin-bottom: var(--hs-space-5);
+  }
+
+  .profile-heading h1 {
+    font-size: var(--hs-text-headline-lg);
+  }
+
+  .profile-section {
+    padding: var(--hs-space-4);
+  }
+
+  .profile-identity__logout {
+    display: none;
+  }
+
+  .profile-logout--mobile {
+    display: block;
+    margin-top: var(--hs-space-6);
+  }
+
+  .profile-measures {
+    gap: var(--hs-space-3);
+  }
 }

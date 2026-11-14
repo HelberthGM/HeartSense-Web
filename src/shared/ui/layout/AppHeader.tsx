@@ -82,10 +82,14 @@ export function AppHeader({ active, onLogout }: AppHeaderProps) {
         >
           En vivo
         </Link>
-        {/* Historial y Educación todavía no tienen ruta. */}
-        <button type="button" className={linkClass(active === 'history')}>
+        <Link
+          to="/history"
+          className={linkClass(active === 'history')}
+          aria-current={active === 'history' ? 'page' : undefined}
+        >
           Historial
-        </button>
+        </Link>
+        {/* Educación todavía no tiene ruta. */}
         <button type="button" className={linkClass(active === 'education')}>
           Educación
         </button>

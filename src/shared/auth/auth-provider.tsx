@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { resetHistoryStore } from '@/shared/api/history-store';
 import * as authService from '@/shared/auth/auth-service';
 import type { LoginCredentials } from '@/shared/auth/auth-service';
 import { getRefreshToken } from '@/shared/auth/token-store';
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (credentials: LoginCredentials) => {
     await authService.login(credentials);
+    resetHistoryStore();
     const current = await authService.getMe();
     setUser(current);
     setStatus('authenticated');
@@ -58,6 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await authService.logout();
+    // Los datos de salud en caché no deben quedar en memoria tras cerrar sesión.
+    resetHistoryStore();
     setUser(null);
     setStatus('anonymous');
   }, []);

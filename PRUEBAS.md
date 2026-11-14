@@ -22,17 +22,27 @@ Cómo se prueba la web y qué verifica la CI. Vale para personas y para asistent
   - Respuestas por defecto: `POST /auth/login` devuelve tokens de prueba, y `GET /history/` devuelve la fixture si el Bearer es correcto y 401 si no.
   - Las URLs se arman con `env.authUrl` y `env.crudUrl`, igual que los clientes.
   - Cada test puede sobrescribirlas con `server.use(http.get(...))`.
-- **`src/test/fixtures/`:** respuestas tipadas con los esquemas generados, para que una fixture que no coincide con el contrato no compile. Hoy solo hay `history.ts`, escrita a mano y sin datos reales.
+- **`src/test/fixtures/`:** respuestas tipadas con los esquemas generados, para que una fixture que no coincide con el contrato no compile. Hoy solo hay `history.ts`, escrita a mano y sin datos reales: cuatro sesiones con señal sintética (`historySessionsWithSamples`) y su versión sin muestras (`historyFixture`).
+- **`src/test/auth.tsx`:** `withSession()` inyecta la sesión por `AuthContext` y pone los tokens de prueba que acepta MSW. El usuario de prueba es inventado.
+- **`setup.ts`** también vacía la caché de `/history/` (`resetHistoryStore`) después de cada test.
 - **No usar datos reales en fixtures** sin anonimizarlos: son datos de salud.
 
-### Qué cubren hoy (F0)
+### Qué cubren hoy
 
 | Archivo | Comprueba |
 |---|---|
 | `src/shared/config/env.test.ts` | Valores por defecto del proxy, URLs de producción sin barra final, rechazo de un polling menor de 5 s y de una URL vacía |
 | `src/shared/auth/token-store.test.ts` | Access en memoria y refresh en `sessionStorage`; nada en `localStorage`; renovar el access conserva el refresh; `clearTokens` |
 | `src/shared/api/clients.test.ts` | Login seguido de `GET /history/` con Bearer; forma de los query params; sin sesión no se envía `Authorization` y el 401 llega como `error`; una URL base distinta por servicio |
-| `src/App.test.tsx` | React, `jsdom` y Testing Library funcionan (la plantilla de Vite; se reemplaza en la F1) |
+| `src/app/routes.test.tsx` | Sin sesión, `/history` y las rutas desconocidas llevan a `/login` |
+| `src/shared/domain/dates.test.ts`, `history-entry.test.ts` | Fechas en UTC y hora local, grupos por semana, «hoy», mes en curso, etiqueta de ritmo y SpO2 en PineTime |
+| `src/shared/domain/metrics.test.ts`, `ppg-signal.test.ts` | Paridad con la app: métricas por alias, `value` como texto, SpO2 normalizado, HRV a ms, detrend a 260 puntos y picos sistólicos |
+| `src/shared/domain/captures.test.ts`, `report.test.ts`, `user.test.ts` | Agrupación en capturas (≤ 15 s, mismo reloj), agregación, resumen del mes, umbrales y textos del reporte, iniciales, edad y fechas del perfil |
+| `src/shared/api/history-mapper.test.ts`, `history-store.test.ts` | Conversión de `/history/` al dominio; caché: primera página sin muestras, señal de una sola sesión, polling con `limit=10`, borrado, error de red y reinicio |
+| `src/features/history/pages/HistoryPage.test.tsx` | Datos de la API, selección, enlace al reporte, borrado con `DELETE`, cuenta sin capturas (todo en cero) y estados de carga y error |
+| `src/features/dashboard/pages/DashboardPage.test.tsx` | Última captura agrupada con señal, resumen del mes y cuenta sin capturas (en cero, panel vacío) |
+| `src/features/profile/pages/ProfilePage.test.tsx` | Identidad, ciudad, peso, talla, relojes, cuenta sin registros (en cero) y fallo parcial de una petición |
+| `src/features/reports/pages/ReportPage.test.tsx` | El reporte usa la caché del historial, textos de FA y SpO2 según el caso, y aviso si la captura no está en memoria |
 
 ## 3. Prueba de humo (`npm run smoke`)
 

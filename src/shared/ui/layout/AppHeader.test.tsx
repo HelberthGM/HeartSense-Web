@@ -22,6 +22,14 @@ describe('AppHeader', () => {
     expect(screen.getByRole('link', { name: /en vivo/i })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('Historial es un enlace a /history', () => {
+    renderHeader('history');
+
+    const link = screen.getByRole('link', { name: 'Historial' });
+    expect(link).toHaveAttribute('href', '/history');
+    expect(link).toHaveAttribute('aria-current', 'page');
+  });
+
   it('el botón Perfil abre un menú con Ver perfil y Cerrar sesión', () => {
     renderHeader('live');
 

@@ -1,0 +1,123 @@
+/* Piezas de datos comunes a historial, en vivo y reportes (Figma: SignalChart, Badge, MetricChip). */
+.hs-chart {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--hs-radius-md);
+  background: var(--hs-color-chart-bg);
+}
+
+.hs-chart--lg {
+  height: 240px;
+}
+
+.hs-chart--md {
+  height: 280px;
+}
+
+.hs-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hs-chart__grid {
+  stroke: var(--hs-color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.hs-chart__line {
+  fill: none;
+  stroke: var(--hs-color-chart-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hs-chart__peak {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hs-color-chart-peak);
+  transform: translate(-50%, -50%);
+}
+
+.hs-chart--empty svg {
+  position: absolute;
+  inset: 0;
+}
+
+.hs-chart__message {
+  position: relative;
+  display: grid;
+  height: 100%;
+  margin: 0;
+  padding: var(--hs-space-4);
+  place-items: center;
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-lg);
+  text-align: center;
+}
+
+.hs-status {
+  display: inline-block;
+  padding: var(--hs-space-1) var(--hs-space-3);
+  border-radius: var(--hs-radius-pill);
+  font-size: var(--hs-text-body-md);
+  font-weight: var(--hs-weight-medium);
+  line-height: var(--hs-lh-normal);
+  white-space: nowrap;
+}
+
+.hs-status--brand {
+  background: var(--hs-color-surface-tint);
+  color: var(--hs-color-text-secondary);
+}
+
+.hs-status--success {
+  background: var(--hs-success-bg);
+  color: var(--hs-success-ink);
+}
+
+.hs-status--warning {
+  background: var(--hs-warning-bg);
+  color: var(--hs-warning-ink);
+}
+
+.hs-status--error {
+  background: var(--hs-error-bg);
+  color: var(--hs-error-ink);
+}
+
+.hs-status--info {
+  background: var(--hs-info-bg);
+  color: var(--hs-info-ink);
+}
+
+.hs-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hs-metric {
+  padding: var(--hs-space-2) var(--hs-space-4);
+  border: 1px solid var(--hs-color-border);
+  border-radius: var(--hs-radius-pill);
+  font-size: var(--hs-text-body-md);
+}
+
+.hs-metric strong {
+  font-weight: var(--hs-weight-semibold);
+}
+
+@media (max-width: 767px) {
+  .hs-chart--lg,
+  .hs-chart--md {
+    height: 180px;
+  }
+}
