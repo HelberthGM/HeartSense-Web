@@ -7,7 +7,7 @@ import { MetricChips } from '@/shared/ui/data/MetricChips';
 import { RhythmBadge } from '@/shared/ui/data/RhythmBadge';
 import { SignalChart } from '@/shared/ui/data/SignalChart';
 import { StatusPill } from '@/shared/ui/data/StatusPill';
-import { formatAf, formatNumber } from '@/shared/ui/data/format';
+import { formatAf, formatHrv, formatNumber } from '@/shared/ui/data/format';
 
 // Sin capturas no hay inferencia de FA: la etiqueta sale de getRhythmStatus como en la app.
 const NO_ANALYSIS = { afDetected: null, tachycardiaDetected: false, hasAfInference: false };
@@ -88,7 +88,7 @@ export function HistoryEntryDetail({ entry, signalStatus, deleting, onDelete }: 
       <MetricChips
         metrics={[
           { label: 'BPM', value: formatNumber(entry?.bpm ?? null) },
-          { label: 'HRV', value: formatNumber(entry?.hrvMs ?? null, ' ms') },
+          { label: 'HRV', value: formatHrv(entry?.hrvMs ?? null) },
           ...(showSpo2 ? [{ label: 'SpO2', value: formatNumber(entry?.spo2 ?? null, ' %') }] : []),
           { label: 'AF', value: formatAf(entry?.afDetected ?? null) },
         ]}

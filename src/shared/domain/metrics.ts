@@ -35,12 +35,11 @@ const AF_CONFIDENCE = 'af confidence';
 const TACHYCARDIA_DETECTED = 'tachycardia detected';
 
 /**
- * Por encima de este valor el HRV ya viene en milisegundos.
- * DIVERGENCIA con la app: la app multiplica siempre por 1000 (supone segundos), pero MS-CRUD
- * guarda HRV con unit "ms" y valores de los dos tipos (0.1889 y 743.27 en la misma cuenta).
- * Un HRV en segundos nunca llega a 10 s; uno en ms casi nunca baja de 10 ms.
+ * Unidades de HRV que se convierten de segundos a milisegundos (SPEC §9 regla 4).
+ * DIVERGENCIA con la app: la app multiplica siempre por 1000 (supone segundos). La web respeta
+ * el `unit` que manda MS-CRUD: con "ms" el valor se muestra tal cual, sin inferir nada.
  */
-const HRV_SECONDS_LIMIT = 10;
+const SECONDS_UNITS = new Set(['s', 'sec', 'seg', 'second', 'seconds', 'segundo', 'segundos']);
 
 /** `measurement.value` llega como texto (`"71.3000"`) o null. */
 export function parseMetricValue(value: string | number | null | undefined): number | null {
@@ -64,9 +63,10 @@ export function normalizeSpo2Percentage(value: number | null): number | null {
   return percentage < 50 || percentage > 100 ? null : percentage;
 }
 
-export function hrvToMilliseconds(value: number | null): number | null {
+/** Convierte a ms solo si `unit` dice segundos; con "ms" (o sin unidad) deja el valor igual. */
+export function hrvToMilliseconds(value: number | null, unit: string): number | null {
   if (value === null) return null;
-  return Math.abs(value) < HRV_SECONDS_LIMIT ? value * 1000 : value;
+  return SECONDS_UNITS.has(normalizeMetricName(unit)) ? value * 1000 : value;
 }
 
 function metricBool(value: number | null | undefined): boolean | null {
@@ -89,12 +89,18 @@ export function extractWindowMetrics(readings: MetricReading[]): WindowMetrics {
     return null;
   };
 
-  const hrvById = readings.find((reading) => reading.metricTypeId === HRV_METRIC_TYPE_ID);
+  // HRV: primero por id 3 y luego por alias, conservando la unidad de esa misma medición.
+  const hrvAliases = new Set(HRV_ALIASES.map(normalizeMetricName));
+  const hrvReading =
+    readings.find((reading) => reading.metricTypeId === HRV_METRIC_TYPE_ID && reading.value !== null) ??
+    [...readings]
+      .reverse()
+      .find((reading) => hrvAliases.has(normalizeMetricName(reading.name)) && reading.value !== null);
   const afDetected = metricBool(byName.get(AF_DETECTED));
 
   return {
     bpm: find(BPM_ALIASES),
-    hrvMs: hrvToMilliseconds(hrvById?.value ?? find(HRV_ALIASES)),
+    hrvMs: hrvReading ? hrvToMilliseconds(hrvReading.value, hrvReading.unit) : null,
     spo2: normalizeSpo2Percentage(find(SPO2_ALIASES)),
     afDetected,
     tachycardiaDetected: metricBool(byName.get(TACHYCARDIA_DETECTED)) === true,

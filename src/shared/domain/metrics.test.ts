@@ -42,10 +42,18 @@ describe('normalizeSpo2Percentage (paridad con MsPpgService)', () => {
 });
 
 describe('hrvToMilliseconds', () => {
-  it('multiplica por 1000 los valores en segundos y respeta los que ya están en ms', () => {
-    expect(hrvToMilliseconds(0.1889)).toBeCloseTo(188.9);
-    expect(hrvToMilliseconds(743.27)).toBe(743.27);
-    expect(hrvToMilliseconds(null)).toBeNull();
+  it('respeta el unit del backend: con "ms" no convierte, aunque el valor sea pequeño', () => {
+    expect(hrvToMilliseconds(0.1889, 'ms')).toBe(0.1889);
+    expect(hrvToMilliseconds(743.27, 'ms')).toBe(743.27);
+  });
+
+  it('convierte de segundos a ms solo si el unit dice segundos', () => {
+    expect(hrvToMilliseconds(0.042, 's')).toBeCloseTo(42);
+    expect(hrvToMilliseconds(0.042, 'Seconds')).toBeCloseTo(42);
+  });
+
+  it('sin valor devuelve null', () => {
+    expect(hrvToMilliseconds(null, 'ms')).toBeNull();
   });
 });
 
@@ -53,7 +61,7 @@ describe('extractWindowMetrics', () => {
   it('busca las métricas por alias del catálogo y HRV por id 3', () => {
     const metrics = extractWindowMetrics([
       reading(1, 'Heart Rate', 71.3, 'bpm'),
-      reading(3, 'HRV', 0.05, 'ms'),
+      reading(3, 'HRV', 0.05, 's'),
       reading(2, 'SpO2', 0.96, '%'),
       reading(4, 'Tachycardia Detected', 0),
       reading(5, 'AF Confidence', 0.95),
@@ -77,7 +85,14 @@ describe('extractWindowMetrics', () => {
   });
 
   it('si HRV por id no tiene valor, usa el alias', () => {
-    const metrics = extractWindowMetrics([reading(3, 'HRV', null), reading(9, 'Heart Rate Variability', 0.03)]);
+    const metrics = extractWindowMetrics([
+      reading(3, 'HRV', null, 'ms'),
+      reading(9, 'Heart Rate Variability', 0.03, 's'),
+    ]);
     expect(metrics.hrvMs).toBeCloseTo(30);
+  });
+
+  it('con unit "ms" muestra el HRV tal como llega', () => {
+    expect(extractWindowMetrics([reading(3, 'HRV', 0.1889, 'ms')]).hrvMs).toBe(0.1889);
   });
 });

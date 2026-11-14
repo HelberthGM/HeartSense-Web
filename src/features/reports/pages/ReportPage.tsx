@@ -8,7 +8,7 @@ import { supportsSpo2 } from '@/shared/domain/history-entry';
 import { buildReportSummary } from '@/shared/domain/report';
 import { fullName } from '@/shared/domain/user';
 import { SignalChart } from '@/shared/ui/data/SignalChart';
-import { formatNumber } from '@/shared/ui/data/format';
+import { formatHrv, formatNumber } from '@/shared/ui/data/format';
 import { AppHeader } from '@/shared/ui/layout/AppHeader';
 
 import '../reports.css';
@@ -214,7 +214,7 @@ export default function ReportPage() {
 
           <section className="hs-card reports-card" aria-labelledby="report-hrv">
             <h2 id="report-hrv">Variabilidad de la frecuencia cardíaca (HRV)</h2>
-            <p>Valor obtenido: {formatNumber(summary.hrvMs, ' ms')}</p>
+            <p>Valor obtenido: {formatHrv(summary.hrvMs)}</p>
             <p>
               Interpretación general: <strong>{summary.hrvLevel}</strong>
             </p>

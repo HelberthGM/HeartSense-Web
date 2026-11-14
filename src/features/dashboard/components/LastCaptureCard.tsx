@@ -8,7 +8,7 @@ import { MetricChips } from '@/shared/ui/data/MetricChips';
 import { RhythmBadge } from '@/shared/ui/data/RhythmBadge';
 import { SignalChart } from '@/shared/ui/data/SignalChart';
 import { StatusPill } from '@/shared/ui/data/StatusPill';
-import { formatAf, formatNumber } from '@/shared/ui/data/format';
+import { formatAf, formatHrv, formatNumber } from '@/shared/ui/data/format';
 import { ActivityIcon } from '@/shared/ui/icons';
 
 const NO_ANALYSIS = { afDetected: null, tachycardiaDetected: false, hasAfInference: false };
@@ -62,7 +62,7 @@ export function LastCaptureCard({ capture, signalStatus, now }: LastCaptureCardP
       <MetricChips
         metrics={[
           { label: 'BPM', value: formatNumber(summary?.bpm ?? null) },
-          { label: 'HRV', value: formatNumber(summary?.hrvMs ?? null, ' ms') },
+          { label: 'HRV', value: formatHrv(summary?.hrvMs ?? null) },
           ...(showSpo2 ? [{ label: 'SpO2', value: formatNumber(summary?.spo2 ?? null, ' %') }] : []),
           { label: 'AF', value: formatAf(summary?.afDetected ?? null) },
         ]}

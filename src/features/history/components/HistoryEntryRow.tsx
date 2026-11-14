@@ -1,7 +1,7 @@
 import { formatShortDate, formatTime } from '@/shared/domain/dates';
 import type { HistoryEntry } from '@/shared/domain/types';
 import { RhythmBadge } from '@/shared/ui/data/RhythmBadge';
-import { formatNumber } from '@/shared/ui/data/format';
+import { formatHrv, formatNumber } from '@/shared/ui/data/format';
 
 interface HistoryEntryRowProps {
   entry: HistoryEntry;
@@ -25,7 +25,7 @@ export function HistoryEntryRow({ entry, selected, onSelect }: HistoryEntryRowPr
         </span>
         <span className="history-row__body">
           <span className="history-row__metrics">
-            {formatNumber(entry.bpm)} BPM · HRV {formatNumber(entry.hrvMs)} ms
+            {formatNumber(entry.bpm)} BPM · HRV {formatHrv(entry.hrvMs)}
           </span>
           <span className="history-meta">
             {entry.deviceName}

@@ -6,3 +6,9 @@ export function formatNumber(value: number | null, unit = ''): string {
 export function formatAf(value: boolean | null): string {
   return value === true ? 'Sí' : 'No';
 }
+
+/** HRV tal como llega del backend: con valores menores que 10 se muestran dos decimales. */
+export function formatHrv(value: number | null): string {
+  const hrv = value ?? 0;
+  return `${hrv !== 0 && Math.abs(hrv) < 10 ? hrv.toFixed(2) : Math.round(hrv)} ms`;
+}

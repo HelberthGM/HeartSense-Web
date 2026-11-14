@@ -64,7 +64,7 @@ function window(
 export const historySessionsWithSamples: HistorySession[] = [
   // La primera conserva la forma mínima que usan los tests del cliente (id 101, valor '72.5').
   { ...window(101, '2026-10-20T14:00:12Z', null, { bpm: '72.5' }), id_wearable: 7 },
-  window(102, '2026-10-20T14:00:02Z', GALAXY, { bpm: '74.0000', hrv: '0.0420', spo2: '0.9700', af: '0.0000', tachy: '0.0000' }),
+  window(102, '2026-10-20T14:00:02Z', GALAXY, { bpm: '74.0000', hrv: '42.0000', spo2: '0.9700', af: '0.0000', tachy: '0.0000' }),
   window(103, '2026-10-12T09:30:00', PINETIME, { bpm: '104.0000', hrv: '61.0000', af: '1.0000', tachy: '1.0000' }),
   window(104, '2026-10-05T18:12:00Z', GALAXY, { bpm: '68.0000', hrv: '35.0000', spo2: '98', af: '0.0000', tachy: '0.0000' }),
 ];
