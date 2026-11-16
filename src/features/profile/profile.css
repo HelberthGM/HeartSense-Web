@@ -298,4 +298,9 @@
   .profile-measures {
     gap: var(--hs-space-3);
   }
+
+  /* Figma móvil: el correo ocupa la fila completa; ciudad y fecha de nacimiento van en fila. */
+  .profile-field--wide {
+    grid-column: 1 / -1;
+  }
 }
