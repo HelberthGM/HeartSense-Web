@@ -1,30 +1,37 @@
 import type { HealthMeasures } from '@/shared/domain/types';
 import { HeartIcon } from '@/shared/ui/icons';
 
-import type { Section } from '../use-profile-details';
+import type { Query } from '../use-profile-details';
+import { SectionError } from './SectionError';
 
 /**
  * Figma `Card / Datos de salud`. Sin registro (o si la petición falla) se muestra «—»:
  * un 0 se leería como un dato de salud real.
  */
-export function HealthDataCard({ health }: { health: Section<HealthMeasures> }) {
-  const measures = health.status === 'ready' ? health.data : null;
+export function HealthDataCard({ health }: { health: Query<HealthMeasures> }) {
+  const measures = health.data;
   const value = (number: number | null | undefined, unit: string) => {
-    if (health.status === 'loading') return '…';
+    if (health.loading) return '…';
     return number == null ? '—' : `${Math.round(number)} ${unit}`;
   };
   const empty = measures !== null && measures.weightKg === null && measures.heightCm === null;
 
   return (
-    <section className="hs-card profile-section" aria-labelledby="profile-health-title">
+    <section
+      className="hs-card profile-section"
+      aria-labelledby="profile-health-title"
+      aria-busy={health.loading}
+    >
       <h2 id="profile-health-title" className="profile-section__title">
         <HeartIcon />
         Datos de salud
       </h2>
-      {health.status === 'error' && (
-        <p className="profile-error" role="alert">
-          No fue posible cargar tus datos de salud. {health.message}
-        </p>
+      {health.error !== null && (
+        <SectionError
+          text="No fue posible cargar tus datos de salud."
+          error={health.error}
+          onRetry={health.reload}
+        />
       )}
       {empty && <p className="profile-empty">Aún no tienes peso ni talla registrados.</p>}
       <dl className="profile-measures">

@@ -99,6 +99,27 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('68 kg')).toBeInTheDocument();
   });
 
+  it('«Reintentar» vuelve a pedir los relojes y los muestra', async () => {
+    let calls = 0;
+    server.use(
+      http.get(`${env.crudUrl}/wearables/`, () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.error()
+          : HttpResponse.json([
+              { id_wearable: 9, id_user: 1, id_wearable_model: 3, created_at: '2026-10-09T15:00:00', updated_at: '2026-10-09T15:00:00' },
+            ]);
+      }),
+    );
+    renderPage();
+
+    const watches = section('Relojes registrados');
+    fireEvent.click(await within(watches).findByRole('button', { name: 'Reintentar' }));
+
+    expect(await within(watches).findByText('Dev Kit')).toBeInTheDocument();
+    expect(within(watches).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('«Cerrar sesión» de la tarjeta llama a logout', async () => {
     const { logout } = renderPage();
 

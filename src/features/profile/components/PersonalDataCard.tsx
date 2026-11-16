@@ -1,20 +1,19 @@
 import { ageInYears, formatBirthDate } from '@/shared/domain/user';
 import { UserIcon } from '@/shared/ui/icons';
 
-import type { Section } from '../use-profile-details';
+import type { Query } from '../use-profile-details';
 
 interface PersonalDataCardProps {
   firstName: string;
   lastName: string;
   email: string;
   birthDate: string;
-  city: Section<string>;
+  city: Query<string>;
 }
 
-function cityText(city: Section<string>): string {
-  if (city.status === 'loading') return 'Cargando…';
-  if (city.status === 'error') return 'No disponible';
-  return city.data;
+function cityText(city: Query<string>): string {
+  if (city.loading) return 'Cargando…';
+  return city.data ?? 'No disponible';
 }
 
 /** Figma `Card / Datos personales`. */

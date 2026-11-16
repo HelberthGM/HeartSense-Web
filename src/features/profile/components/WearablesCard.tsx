@@ -1,28 +1,35 @@
 import type { Wearable } from '@/shared/domain/types';
 import { ActivityIcon, InfoIcon } from '@/shared/ui/icons';
 
-import type { Section } from '../use-profile-details';
+import type { Query } from '../use-profile-details';
+import { SectionError } from './SectionError';
 
 /** Figma `Card / Relojes registrados`. */
-export function WearablesCard({ wearables }: { wearables: Section<Wearable[]> }) {
+export function WearablesCard({ wearables }: { wearables: Query<Wearable[]> }) {
   return (
-    <section className="hs-card profile-section" aria-labelledby="profile-watches-title">
+    <section
+      className="hs-card profile-section"
+      aria-labelledby="profile-watches-title"
+      aria-busy={wearables.loading}
+    >
       <h2 id="profile-watches-title" className="profile-section__title">
         <ActivityIcon />
         Relojes registrados
       </h2>
 
-      {wearables.status === 'loading' && (
+      {wearables.loading && (
         <p className="profile-empty" role="status">
           Cargando relojes…
         </p>
       )}
-      {wearables.status === 'error' && (
-        <p className="profile-error" role="alert">
-          No fue posible cargar tus relojes. {wearables.message}
-        </p>
+      {wearables.error !== null && (
+        <SectionError
+          text="No fue posible cargar tus relojes."
+          error={wearables.error}
+          onRetry={wearables.reload}
+        />
       )}
-      {wearables.status === 'ready' &&
+      {wearables.data !== null &&
         (wearables.data.length === 0 ? (
           <p className="profile-empty">Aún no tienes relojes registrados.</p>
         ) : (
