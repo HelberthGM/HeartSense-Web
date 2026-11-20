@@ -67,16 +67,28 @@ describe('ProfilePage', () => {
     expect(within(watches).getByText('PineTime')).toBeInTheDocument();
   });
 
-  it('sin registros de salud ni relojes muestra ceros y la lista vacía', async () => {
+  it('sin registros de salud ni relojes muestra «—» y los estados vacíos, no ceros', async () => {
     server.use(
       http.get(`${env.crudUrl}/health-records/`, () => HttpResponse.json([])),
       http.get(`${env.crudUrl}/wearables/`, () => HttpResponse.json([])),
     );
     renderPage();
 
-    expect(await within(section('Datos de salud')).findByText('0 kg')).toBeInTheDocument();
-    expect(within(section('Datos de salud')).getByText('0 cm')).toBeInTheDocument();
+    const health = section('Datos de salud');
+    expect(await within(health).findByText('Aún no tienes peso ni talla registrados.')).toBeInTheDocument();
+    expect(within(health).getAllByText('—')).toHaveLength(2);
+    expect(within(health).queryByText(/^0 (kg|cm)$/)).not.toBeInTheDocument();
     expect(await screen.findByText('Aún no tienes relojes registrados.')).toBeInTheDocument();
+  });
+
+  it('si fallan los datos de salud no inventa valores', async () => {
+    server.use(http.get(`${env.crudUrl}/health-records/`, () => HttpResponse.error()));
+    renderPage();
+
+    const health = section('Datos de salud');
+    expect(await within(health).findByText(/No fue posible cargar tus datos de salud/)).toBeInTheDocument();
+    expect(within(health).getAllByText('—')).toHaveLength(2);
+    await screen.findByText('Dev Kit');
   });
 
   it('si falla una petición, las demás secciones se muestran igual', async () => {
@@ -85,6 +97,27 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByText(/No fue posible cargar tus relojes/)).toBeInTheDocument();
     expect(await screen.findByText('68 kg')).toBeInTheDocument();
+  });
+
+  it('«Reintentar» vuelve a pedir los relojes y los muestra', async () => {
+    let calls = 0;
+    server.use(
+      http.get(`${env.crudUrl}/wearables/`, () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.error()
+          : HttpResponse.json([
+              { id_wearable: 9, id_user: 1, id_wearable_model: 3, created_at: '2026-10-09T15:00:00', updated_at: '2026-10-09T15:00:00' },
+            ]);
+      }),
+    );
+    renderPage();
+
+    const watches = section('Relojes registrados');
+    fireEvent.click(await within(watches).findByRole('button', { name: 'Reintentar' }));
+
+    expect(await within(watches).findByText('Dev Kit')).toBeInTheDocument();
+    expect(within(watches).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('«Cerrar sesión» de la tarjeta llama a logout', async () => {

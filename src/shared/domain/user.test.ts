@@ -50,4 +50,19 @@ describe('formatBirthDate y ageInYears', () => {
     expect(ageInYears('2000-01-31', new Date(2026, 0, 31))).toBe(26);
     expect(ageInYears('mal', new Date())).toBeNull();
   });
+
+  it('el día del cumpleaños ya cuenta el año nuevo', () => {
+    expect(ageInYears('2000-11-15', new Date(2026, 10, 15))).toBe(26);
+    expect(ageInYears('2000-11-15', new Date(2026, 10, 14))).toBe(25);
+  });
+
+  it('nacidos un 29 de febrero cumplen el 1 de marzo en años no bisiestos', () => {
+    expect(ageInYears('2000-02-29', new Date(2026, 1, 28))).toBe(25);
+    expect(ageInYears('2000-02-29', new Date(2026, 2, 1))).toBe(26);
+    expect(ageInYears('2000-02-29', new Date(2028, 1, 29))).toBe(28);
+  });
+
+  it('una fecha de nacimiento futura no da edad', () => {
+    expect(ageInYears('2030-01-01', new Date(2026, 0, 1))).toBeNull();
+  });
 });

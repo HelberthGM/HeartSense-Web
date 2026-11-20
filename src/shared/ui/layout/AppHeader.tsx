@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { BookIcon, HeartIcon, HistoryIcon, MenuIcon } from '@/shared/ui/icons';
+
 import './app-header.css';
 
 /** Sección marcada como activa en el encabezado. */
@@ -36,10 +38,17 @@ const linkClass = (active: boolean) =>
  * Encabezado común de las pantallas con sesión (Figma: `Header/Desktop` y `Header/Mobile`).
  * No hace peticiones ni lee la sesión: cada página decide qué sección está activa.
  * El botón «Perfil» abre un menú corto con «Ver perfil» (`/profile`) y «Cerrar sesión».
+ *
+ * En móvil (< 768 px) las secciones pasan a una fila de pestañas con ícono (`BottomNav/Mobile`)
+ * que se muestra u oculta con el botón hamburguesa. Como en el Figma, empieza abierta en
+ * En vivo, Historial y Educación, y cerrada en Perfil. En escritorio el botón no se ve y las
+ * secciones siempre están visibles.
  */
 export function AppHeader({ active, onLogout }: AppHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(active !== 'profile');
   const menuId = useId();
+  const sectionsId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -69,34 +78,41 @@ export function AppHeader({ active, onLogout }: AppHeaderProps) {
   }, [menuOpen]);
 
   return (
-    <header className="app-header">
+    <header className={sectionsOpen ? 'app-header' : 'app-header app-header--sections-closed'}>
       <Link className="app-header-logo" to="/dashboard" aria-label="Auricular Sense, inicio">
         <img src="/logo.png" alt="Auricular Sense" />
       </Link>
 
-      <nav className="app-header-links" aria-label="Secciones principales">
+      <nav id={sectionsId} className="app-header-links" aria-label="Secciones principales">
         <Link
           to="/dashboard"
           className={linkClass(active === 'live')}
           aria-current={active === 'live' ? 'page' : undefined}
         >
-          En vivo
+          <HeartIcon />
+          <span>En vivo</span>
         </Link>
         <Link
           to="/history"
           className={linkClass(active === 'history')}
           aria-current={active === 'history' ? 'page' : undefined}
         >
-          Historial
+          <HistoryIcon />
+          <span>Historial</span>
         </Link>
         {/* Educación todavía no tiene ruta. */}
         <button type="button" className={linkClass(active === 'education')}>
-          Educación
+          <BookIcon />
+          <span>Educación</span>
         </button>
       </nav>
 
       <div className="app-header-actions">
-        <button type="button" className="app-header-icon-button" aria-label="Notificaciones">
+        <button
+          type="button"
+          className="app-header-icon-button app-header-bell"
+          aria-label="Notificaciones"
+        >
           <BellIcon />
         </button>
 
@@ -143,6 +159,21 @@ export function AppHeader({ active, onLogout }: AppHeaderProps) {
             </div>
           ) : null}
         </div>
+
+        <button
+          type="button"
+          className={
+            sectionsOpen
+              ? 'app-header-icon-button app-header-sections-toggle app-header-icon-button--active'
+              : 'app-header-icon-button app-header-sections-toggle'
+          }
+          aria-label="Secciones"
+          aria-expanded={sectionsOpen}
+          aria-controls={sectionsId}
+          onClick={() => setSectionsOpen((open) => !open)}
+        >
+          <MenuIcon />
+        </button>
       </div>
     </header>
   );

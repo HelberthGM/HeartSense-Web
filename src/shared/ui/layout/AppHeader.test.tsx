@@ -68,4 +68,37 @@ describe('AppHeader', () => {
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
+
+  describe('móvil: botón «Secciones» (Figma Header/Mobile + BottomNav/Mobile)', () => {
+    const toggle = () => screen.getByRole('button', { name: 'Secciones' });
+
+    it('controla la fila de secciones y empieza abierto fuera del perfil', () => {
+      renderHeader('live');
+
+      const nav = screen.getByRole('navigation', { name: 'Secciones principales' });
+      expect(toggle()).toHaveAttribute('aria-controls', nav.id);
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('en el perfil empieza cerrado y se abre y cierra con un clic', () => {
+      renderHeader('profile');
+
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+      expect(document.querySelector('.app-header')).toHaveClass('app-header--sections-closed');
+
+      fireEvent.click(toggle());
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+      expect(document.querySelector('.app-header')).not.toHaveClass('app-header--sections-closed');
+
+      fireEvent.click(toggle());
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('las secciones conservan su nombre accesible con el ícono', () => {
+      renderHeader('history');
+
+      expect(screen.getByRole('link', { name: 'En vivo' })).toHaveAttribute('href', '/dashboard');
+      expect(screen.getByRole('link', { name: 'Historial' })).toHaveAttribute('aria-current', 'page');
+    });
+  });
 });
