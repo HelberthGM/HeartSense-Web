@@ -41,6 +41,7 @@ let state: HistoryState = INITIAL_STATE;
 // Cambia al reiniciar el store: una respuesta que llega después de cerrar sesión se descarta.
 let generation = 0;
 let firstPage: Promise<void> | null = null;
+let nextPage: Promise<string | null> | null = null;
 const listeners = new Set<() => void>();
 
 export function getHistoryState(): HistoryState {
@@ -110,23 +111,32 @@ export function loadHistory(): Promise<void> {
   return firstPage;
 }
 
-/** Siguiente página con `offset`. Devuelve un mensaje de error o `null`. */
-export async function loadMoreHistory(pageSize = HISTORY_PAGE_SIZE): Promise<string | null> {
-  if (state.status !== 'ready' || !state.hasMore || state.loadingMore) return null;
+/**
+ * Siguiente página con `offset`. Devuelve un mensaje de error o `null`.
+ * Si ya hay una página en curso, devuelve esa misma promesa: así quien llama espera a la red
+ * en lugar de recibir `null` al instante (eso causaba el bucle sin fin de `loadHistorySince`).
+ */
+export function loadMoreHistory(pageSize = HISTORY_PAGE_SIZE): Promise<string | null> {
+  if (nextPage) return nextPage;
+  if (state.status !== 'ready' || !state.hasMore) return Promise.resolve(null);
   const current = generation;
   setState({ loadingMore: true });
-  const result = await fetchPage(pageSize, state.entries.length, false);
-  if (current !== generation) return null;
-  if (!result.ok) {
-    setState({ loadingMore: false });
-    return result.message;
-  }
-  setState({
-    loadingMore: false,
-    entries: merge(state.entries, result.sessions.map(toHistoryEntry)),
-    hasMore: result.sessions.length === pageSize,
+  const request = fetchPage(pageSize, state.entries.length, false).then((result) => {
+    if (current !== generation) return null;
+    nextPage = null;
+    if (!result.ok) {
+      setState({ loadingMore: false });
+      return result.message;
+    }
+    setState({
+      loadingMore: false,
+      entries: merge(state.entries, result.sessions.map(toHistoryEntry)),
+      hasMore: result.sessions.length === pageSize,
+    });
+    return null;
   });
-  return null;
+  nextPage = request;
+  return request;
 }
 
 /** Carga páginas hasta tener todas las sesiones desde `since` (para el resumen del mes). */
@@ -135,8 +145,10 @@ export async function loadHistorySince(since: Date): Promise<void> {
   for (;;) {
     const oldest = state.entries[state.entries.length - 1];
     if (state.status !== 'ready' || !state.hasMore || !oldest || timeOf(oldest) < since.getTime()) return;
+    const before = state.entries.length;
     const error = await loadMoreHistory(BACKFILL_PAGE_SIZE);
-    if (error) return;
+    // Sin sesiones nuevas (error, página repetida o generación nueva) no se insiste.
+    if (error || state.entries.length <= before) return;
   }
 }
 
@@ -232,6 +244,7 @@ export async function deleteHistoryEntry(id: number): Promise<string | null> {
 export function resetHistoryStore(): void {
   generation += 1;
   firstPage = null;
+  nextPage = null;
   state = INITIAL_STATE;
   for (const listener of listeners) listener();
 }

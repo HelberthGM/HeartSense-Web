@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { setTokens } from '@/shared/auth/token-store';
@@ -19,6 +19,16 @@ import {
 } from './history-store';
 
 const requests: URL[] = [];
+
+/** `count` sesiones de octubre de 2026, de la más reciente a la más antigua (ids 1000…). */
+function octoberSessions(count: number) {
+  const [base] = historySessionsWithSamples;
+  if (!base) throw new Error('fixture vacía');
+  return Array.from({ length: count }, (_, index) => {
+    const createdAt = new Date(Date.UTC(2026, 9, 31, 12) - index * 3_600_000).toISOString();
+    return { ...base, id_session: 1000 + index, created_at: createdAt, updated_at: createdAt };
+  });
+}
 
 beforeEach(() => {
   setTokens({ accessToken: TEST_ACCESS_TOKEN, refreshToken: TEST_REFRESH_TOKEN });
@@ -80,6 +90,53 @@ describe('history-store', () => {
   it('loadHistorySince no pide más páginas si ya cubre la fecha', async () => {
     await loadHistorySince(new Date('2026-10-01T00:00:00Z'));
     expect(requests).toHaveLength(1);
+  });
+
+  it('dos loadHistorySince a la vez con más de 20 sesiones del mes terminan y las cargan todas', async () => {
+    // Regresión: con StrictMode el efecto de En vivo corre dos veces; la segunda llamada recibía
+    // `null` al instante de loadMoreHistory y el bucle nunca cedía el hilo (pestaña congelada).
+    // El retardo hace que la respuesta llegue en una macrotarea, como la red real: sin él, MSW
+    // responde con microtareas y el bucle viejo terminaba por casualidad.
+    const sessions = octoberSessions(52);
+    server.use(
+      http.get(`${env.crudUrl}/history/`, async ({ request }) => {
+        await delay(20);
+        const query = new URL(request.url).searchParams;
+        const offset = Number(query.get('offset'));
+        return HttpResponse.json(sessions.slice(offset, offset + Number(query.get('limit'))));
+      }),
+    );
+    const since = new Date('2026-10-01T00:00:00Z');
+
+    await Promise.all([loadHistorySince(since), loadHistorySince(since)]);
+
+    const state = getHistoryState();
+    expect(state.entries).toHaveLength(52);
+    expect(state.loadingMore).toBe(false);
+    // Primera página de 20 y una de relleno de 100 (offset 20); nada duplicado.
+    expect(requests.map((url) => url.searchParams.get('offset'))).toEqual(['0', '20']);
+  });
+
+  it('dos loadMoreHistory a la vez comparten la misma petición', async () => {
+    server.use(historyHandler(octoberSessions(30)));
+    await loadHistory();
+
+    const [first, second] = await Promise.all([loadMoreHistory(), loadMoreHistory()]);
+
+    expect([first, second]).toEqual([null, null]);
+    expect(getHistoryState().entries).toHaveLength(30);
+    expect(requests).toHaveLength(2);
+  });
+
+  it('loadHistorySince se detiene si una página no trae sesiones nuevas', async () => {
+    const sessions = octoberSessions(20);
+    // El servidor ignora el offset y devuelve siempre las mismas 20 sesiones.
+    server.use(http.get(`${env.crudUrl}/history/`, () => HttpResponse.json(sessions)));
+
+    await loadHistorySince(new Date('2026-10-01T00:00:00Z'));
+
+    expect(getHistoryState().entries).toHaveLength(20);
+    expect(requests).toHaveLength(2);
   });
 
   it('borra con DELETE /monitoring_sessions/{id} y quita la entrada', async () => {
