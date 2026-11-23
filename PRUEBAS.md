@@ -39,7 +39,7 @@ Cómo se prueba la web y qué verifica la CI. Vale para personas y para asistent
 | `src/shared/domain/metrics.test.ts`, `ppg-signal.test.ts` | Paridad con la app: métricas por alias, `value` como texto, SpO2 normalizado, HRV a ms, detrend a 260 puntos y picos sistólicos |
 | `src/shared/domain/captures.test.ts`, `report.test.ts`, `user.test.ts` | Agrupación en capturas (≤ 15 s, mismo reloj), agregación, resumen del mes, umbrales y textos del reporte, iniciales, edad y fechas del perfil |
 | `src/shared/api/history-mapper.test.ts`, `history-store.test.ts` | Conversión de `/history/` al dominio; caché: primera página sin muestras, señal de una sola sesión, polling con `limit=10`, borrado, error de red y reinicio |
-| `src/features/history/pages/HistoryPage.test.tsx` | Datos de la API, selección, enlace al reporte, borrado con `DELETE`, cuenta sin capturas (todo en cero) y estados de carga y error |
+| `src/features/history/pages/HistoryPage.test.tsx` | Datos de la API, selección, enlace al reporte, borrado con `DELETE`, cuenta sin capturas (todo en cero), estados de carga y error, y scroll infinito de la lista (tandas de 20 con `offset`, error y reintento) |
 | `src/features/dashboard/pages/DashboardPage.test.tsx` | Última captura agrupada con señal, resumen del mes y cuenta sin capturas (en cero, panel vacío) |
 | `src/features/profile/pages/ProfilePage.test.tsx` | Identidad, ciudad, peso, talla, relojes, cuenta sin registros (en cero) y fallo parcial de una petición |
 | `src/features/reports/pages/ReportPage.test.tsx` | El reporte usa la caché del historial, textos de FA y SpO2 según el caso, y aviso si la captura no está en memoria |

@@ -30,6 +30,13 @@ describe('AppHeader', () => {
     expect(link).toHaveAttribute('aria-current', 'page');
   });
 
+  it('Educación está deshabilitada y muestra «Próximamente»', () => {
+    renderHeader('live');
+
+    expect(screen.getByRole('button', { name: /educación/i })).toBeDisabled();
+    expect(screen.getByText('Próximamente')).toBeInTheDocument();
+  });
+
   it('el botón Perfil abre un menú con Ver perfil y Cerrar sesión', () => {
     renderHeader('live');
 

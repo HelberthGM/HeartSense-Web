@@ -100,10 +100,11 @@ export function AppHeader({ active, onLogout }: AppHeaderProps) {
           <HistoryIcon />
           <span>Historial</span>
         </Link>
-        {/* Educación todavía no tiene ruta. */}
-        <button type="button" className={linkClass(active === 'education')}>
+        {/* Educación todavía no tiene ruta: se muestra deshabilitada con «Próximamente». */}
+        <button type="button" className="app-header-link app-header-link--soon" disabled>
           <BookIcon />
           <span>Educación</span>
+          <span className="app-header-link-soon">Próximamente</span>
         </button>
       </nav>
 

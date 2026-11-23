@@ -90,11 +90,39 @@
   font-size: 0.8125rem;
 }
 
-/* Lista */
+/* Lista: panel con scroll propio, para que el detalle de la derecha siga a la vista. */
 .history-list {
+  position: sticky;
+  top: var(--hs-space-4);
   display: flex;
   flex-direction: column;
   gap: var(--hs-space-3);
+  max-height: calc(100svh - 2 * var(--hs-space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Deja sitio al anillo de foco de las filas y a la barra de scroll. */
+  padding: var(--hs-space-1) var(--hs-space-2) var(--hs-space-1) var(--hs-space-1);
+}
+
+.history-list__sentinel {
+  flex: 0 0 1px;
+}
+
+.history-list__end {
+  margin: 0;
+  padding: var(--hs-space-2) 0;
+  color: var(--hs-color-text-secondary);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.history-list__end p {
+  margin: 0 0 var(--hs-space-3);
+  color: var(--hs-error-ink);
+}
+
+.history-list__end .history-load-more {
+  width: 100%;
 }
 
 .history-list__title {
@@ -356,6 +384,12 @@
   .history-main {
     order: -1;
     gap: var(--hs-space-4);
+  }
+
+  /* En móvil la lista va debajo del detalle: conserva su scroll, pero sin quedarse fija. */
+  .history-list {
+    position: static;
+    max-height: 70svh;
   }
 
   .history-card {

@@ -63,6 +63,28 @@
   font-weight: var(--hs-weight-semibold);
 }
 
+/* Sección aún no disponible (Educación): deshabilitada, con «Próximamente» debajo. */
+.app-header-link--soon {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  color: var(--hs-color-disabled);
+  cursor: not-allowed;
+}
+
+.app-header-link--soon:hover {
+  background: transparent;
+  color: var(--hs-color-disabled);
+}
+
+/* Legible (AA) aunque el botón esté deshabilitado. */
+.app-header-link-soon {
+  color: var(--hs-color-disabled);
+  font-size: var(--hs-text-label-sm);
+  font-weight: var(--hs-weight-medium);
+  line-height: 1;
+}
+
 .app-header-actions {
   display: flex;
   justify-content: flex-end;
