@@ -27,10 +27,10 @@ describe('NotFoundPage', () => {
     expect(screen.getByText('/historal')).toBeInTheDocument();
   });
 
-  it('con sesión lleva al panel', () => {
+  it('con sesión lleva al dashboard', () => {
     renderPage('authenticated');
 
-    expect(screen.getByRole('link', { name: 'Ir al panel' })).toHaveAttribute('href', '/dashboard');
+    expect(screen.getByRole('link', { name: 'Ir al inicio' })).toHaveAttribute('href', '/dashboard');
     expect(screen.getByRole('link', { name: 'Ver historial' })).toHaveAttribute('href', '/history');
   });
 
