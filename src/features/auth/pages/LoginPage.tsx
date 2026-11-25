@@ -1,17 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '@/shared/auth/use-auth';
 
 import { BrandPanel } from '../components/BrandPanel';
 import { LoginForm } from '../components/LoginForm';
 import { RegisterForm } from '../components/RegisterForm';
+import { safeNextPath } from '../next-path';
 import '../auth.css';
 
 type AuthTab = 'login' | 'register';
 
 export default function LoginPage() {
   const { status, user, logout } = useAuth();
-  const [tab, setTab] = useState<AuthTab>('login');
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // La pestaña vive en la URL: se puede enlazar directo al registro y se conserva
+  // al recargar. `next` se mantiene al cambiar de pestaña.
+  const tab: AuthTab = searchParams.get('tab') === 'register' ? 'register' : 'login';
+
+  function selectTab(value: AuthTab) {
+    const params = new URLSearchParams(searchParams);
+    if (value === 'register') params.set('tab', 'register');
+    else params.delete('tab');
+    setSearchParams(params, { replace: true });
+  }
+
+  // Solo se aceptan rutas internas: evita que `next` sirva para salir del sitio.
+  const next = safeNextPath(searchParams.get('next'));
 
   useEffect(() => {
     document.title = 'Iniciar sesión · Auricular Sense';
@@ -19,10 +36,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status === 'authenticated') {
-      window.history.replaceState(null, '', '/dashboard');
-      window.dispatchEvent(new PopStateEvent('popstate'));
+      navigate(next ?? '/dashboard', { replace: true });
     }
-  }, [status]);
+  }, [status, next, navigate]);
 
   return (
     <main className="auth-page">
@@ -42,6 +58,12 @@ export default function LoginPage() {
             </div>
           ) : null}
 
+          {next && status !== 'authenticated' ? (
+            <p className="auth-alert auth-alert--info" role="status">
+              Inicia sesión para continuar.
+            </p>
+          ) : null}
+
           <div className="auth-tabs" role="tablist" aria-label="Iniciar sesión o crear cuenta">
             <button
               id="tab-login"
@@ -51,7 +73,7 @@ export default function LoginPage() {
               aria-controls="auth-tabpanel"
               tabIndex={tab === 'login' ? 0 : -1}
               className="auth-tab"
-              onClick={() => setTab('login')}
+              onClick={() => selectTab('login')}
             >
               Iniciar sesión
             </button>
@@ -63,7 +85,7 @@ export default function LoginPage() {
               aria-controls="auth-tabpanel"
               tabIndex={tab === 'register' ? 0 : -1}
               className="auth-tab"
-              onClick={() => setTab('register')}
+              onClick={() => selectTab('register')}
             >
               Crear cuenta
             </button>

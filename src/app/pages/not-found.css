@@ -1,0 +1,153 @@
+/* Página 404. Mismos tokens y lenguaje visual que el login. */
+
+.not-found-page {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: var(--hs-space-6);
+  overflow: hidden;
+  background: linear-gradient(
+    155deg,
+    var(--hs-rose-100) 0%,
+    var(--hs-bg-default) 55%,
+    var(--hs-rose-200) 100%
+  );
+}
+
+.not-found-page::before,
+.not-found-page::after {
+  content: '';
+  position: absolute;
+  border-radius: var(--hs-radius-pill);
+  background: var(--hs-rose-300);
+  opacity: 0.4;
+  filter: blur(70px);
+  pointer-events: none;
+}
+
+.not-found-page::before {
+  width: 340px;
+  height: 340px;
+  top: -120px;
+  right: -90px;
+}
+
+.not-found-page::after {
+  width: 260px;
+  height: 260px;
+  bottom: -100px;
+  left: -80px;
+  background: var(--hs-rose-200);
+}
+
+.not-found-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hs-space-3);
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(var(--hs-space-6), 5vw, var(--hs-space-10));
+  background: var(--hs-color-surface);
+  border: 1px solid var(--hs-rose-200);
+  border-radius: var(--hs-radius-xl);
+  box-shadow: var(--hs-shadow-md);
+  text-align: center;
+}
+
+.not-found-logo {
+  width: min(180px, 55%);
+  height: auto;
+  margin-bottom: var(--hs-space-2);
+}
+
+.not-found-code {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: var(--hs-radius-pill);
+  background: var(--hs-rose-100);
+  color: var(--hs-color-accent);
+  font-size: var(--hs-text-label-sm);
+  font-weight: var(--hs-weight-medium);
+}
+
+.not-found-card h1 {
+  font-size: clamp(var(--hs-text-headline-sm), 3vw, var(--hs-text-display-sm));
+  font-weight: var(--hs-weight-semibold);
+  line-height: var(--hs-lh-snug);
+  color: var(--hs-color-text);
+}
+
+.not-found-lead {
+  max-width: 42ch;
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-lg);
+  line-height: 1.5;
+}
+
+.not-found-path {
+  max-width: 100%;
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-md);
+  overflow-wrap: anywhere;
+}
+
+.not-found-path code {
+  padding: 2px 6px;
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-bg-default);
+  color: var(--hs-color-text);
+  font-family: var(--hs-mono, ui-monospace, monospace);
+  font-size: var(--hs-text-body-md);
+}
+
+.not-found-loading {
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-md);
+}
+
+.not-found-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-3);
+  width: 100%;
+  max-width: 320px;
+  margin-top: var(--hs-space-3);
+}
+
+.not-found-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-decoration: none;
+}
+
+.not-found-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hs-touch-target-min);
+  color: var(--hs-color-accent);
+  font-size: var(--hs-text-label-lg);
+  font-weight: var(--hs-weight-medium);
+  text-decoration: underline;
+}
+
+.not-found-secondary:hover {
+  color: var(--hs-rose-900);
+}
+
+@media (max-width: 560px) {
+  .not-found-page {
+    padding: var(--hs-space-4);
+  }
+
+  .not-found-card {
+    border-radius: var(--hs-radius-lg);
+  }
+}

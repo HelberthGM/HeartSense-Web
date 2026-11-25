@@ -163,3 +163,16 @@
   padding: 0 var(--hs-space-4);
   width: 100%;
 }
+
+/* Estado de carga a pantalla completa (arranque de sesión) */
+.hs-page-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: var(--hs-space-6);
+  background: var(--hs-color-bg);
+  color: var(--hs-color-text-secondary);
+  font-size: var(--hs-text-body-md);
+  text-align: center;
+}

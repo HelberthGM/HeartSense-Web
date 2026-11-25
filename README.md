@@ -130,17 +130,24 @@ Detalle en [`PRUEBAS.md`](PRUEBAS.md).
     ├── main.tsx              # Bootstrap de React (StrictMode + createRoot)
     ├── app/
     │   ├── App.tsx           # Composición: AuthProvider + RouterProvider
-    │   └── router.tsx        # Rutas (hoy /login; / redirige allí)
+    │   ├── router.tsx        # Rutas y guardas de sesión
+    │   ├── HomeRedirect.tsx  # `/` → panel o login según la sesión
+    │   └── pages/NotFoundPage.tsx  # 404 con CTA según haya sesión
     ├── features/
-    │   └── auth/             # Login y registro
-    │       ├── index.ts      # authRoutes
-    │       ├── pages/LoginPage.tsx
-    │       ├── components/   # LoginForm, RegisterForm, BrandPanel, FormField
-    │       ├── schemas.ts    # Validación Zod (login y registro)
-    │       └── use-locations.ts  # País → región → ciudad desde MS-CRUD
+    │   ├── auth/             # Login y registro
+    │   │   ├── index.ts      # authRoutes
+    │   │   ├── pages/LoginPage.tsx
+    │   │   ├── components/   # LoginForm, RegisterForm, BrandPanel, FormField
+    │   │   ├── next-path.ts  # Valida el `next` del login (solo rutas internas)
+    │   │   ├── schemas.ts    # Validación Zod (login y registro)
+    │   │   └── use-locations.ts  # País → región → ciudad desde MS-CRUD
+    │   ├── dashboard/        # Panel con última captura y resumen del mes
+    │   ├── history/          # Historial de capturas
+    │   ├── profile/          # Perfil y datos de salud
+    │   └── reports/          # Reporte descargable de una captura
     ├── shared/
     │   ├── config/env.ts     # Variables VITE_* validadas
-    │   ├── auth/             # token-store, auth-service, AuthProvider, useAuth
+    │   ├── auth/             # token-store, auth-service, AuthProvider, useAuth, RequireAuth
     │   ├── api/
     │   │   ├── clients.ts    # authApi y crudApi (openapi-fetch) + Bearer
     │   │   ├── errors.ts     # Errores de la API a mensajes en español
@@ -155,7 +162,7 @@ El árbol completo hacia el que crece (`app/`, `features/`, `shared/domain`, `sh
 ## Convenciones y notas para devs
 
 - **TypeScript:** componentes en `.tsx` y el resto en `.ts`. Exports e imports según [`IMPORTS.md`](IMPORTS.md) (alias `@/`, `export default` solo en `pages/`, `import type` para tipos).
-- **Routing:** `react-router-dom` v7 con `createBrowserRouter` en `src/app/router.tsx`. Hoy la única ruta es `/login`; `/` y cualquier ruta desconocida redirigen allí.
+- **Routing:** `react-router-dom` v7 con `createBrowserRouter` en `src/app/router.tsx`. `/` decide entre `/dashboard` y `/login` según la sesión; las rutas privadas (`/dashboard`, `/history`, `/profile`, `/reports/:id`) pasan por `RequireAuth`, que manda a `/login?next=<ruta>` si no hay sesión. Cualquier URL desconocida muestra `NotFoundPage` (404 real, sin redirección automática) con CTA a panel o login según haya sesión.
 - **Antes de commitear:** `npm run lint`, `npm run check:imports`, `npm run typecheck` y `npm test`. Lint: reglas activas `react/rules-of-hooks` (error) y `react/only-export-components` (warn); ver `.oxlintrc.json`.
 - **Build check:** `npm run build` (incluye la verificación de tipos) debe pasar antes de un PR.
 - **Assets:** importar desde `src/assets/` (Vite resuelve y versiona el hash); los estáticos van en `public/`.

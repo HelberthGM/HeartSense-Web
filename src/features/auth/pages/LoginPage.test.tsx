@@ -1,15 +1,18 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { AuthProvider } from '@/shared/auth/auth-provider';
 
 import LoginPage from './LoginPage';
 
-function renderPage() {
+function renderPage(initialEntry = '/login') {
   return render(
-    <AuthProvider>
-      <LoginPage />
-    </AuthProvider>,
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <AuthProvider>
+        <LoginPage />
+      </AuthProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -54,5 +57,22 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText(/^contraseña$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/confirmar contraseña/i)).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'Colombia' })).toBeInTheDocument();
+  });
+
+  it('abre el registro directo desde la URL y conserva el `next`', async () => {
+    renderPage('/login?tab=register&next=%2Fhistory');
+
+    expect(await screen.findByRole('heading', { name: /crea tu cuenta/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /crear cuenta/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByText(/inicia sesión para continuar/i)).toBeInTheDocument();
+  });
+
+  it('ignora un `next` externo y avisa solo de rutas internas', () => {
+    renderPage('/login?next=%2F%2Fevil.example');
+
+    expect(screen.queryByText(/inicia sesión para continuar/i)).not.toBeInTheDocument();
   });
 });
